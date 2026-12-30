@@ -7,6 +7,8 @@
 #import <sys/sysctl.h>
 #import <mach/mach.h>
 #import <mach/mach_time.h>
+#import <mach/mach_host.h>
+#import "krw_vmstats27.h"
 
 @interface KRWContext (ExtBulk)
 - (void)releaseObservedLoadResult:(nullable KRWModelLoadResult *)result;
