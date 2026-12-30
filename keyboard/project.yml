@@ -1,0 +1,22 @@
+name: JinsbKeyboard
+options:
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    CODE_SIGNING_ALLOWED: NO
+targets:
+  JinsbKeyboard:
+    type: app-extension
+    platform: iOS
+    sources: [JinsbKeyboard]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alaaya.jinsb.keyboard
+        INFOPLIST_FILE: JinsbKeyboard/Info.plist
+        CODE_SIGNING_ALLOWED: NO
+schemes:
+  JinsbKeyboard:
+    build:
+      targets:
+        JinsbKeyboard: all
