@@ -94,14 +94,13 @@ static BOOL adSetCount(UIView *list, NSInteger want) {
         if (model) {
             rl_log(@"[ArcDock] model %@ maxNumberOfIcons=%lu", NSStringFromClass([model class]),
                    (unsigned long)([model respondsToSelector:@selector(maxNumberOfIcons)] ? [model maxNumberOfIcons] : 0));
-            Ivar iv = rl_class_getInstanceVariable(object_getClass(model), "_gridSize");
-            if (iv) {
-                uint16_t *grid = (uint16_t *)((char *)(void *)model + rl_ivar_getOffset(iv));
-                rl_log(@"[ArcDock] model grid now %u x %u", grid ? grid[0] : 0, grid ? grid[1] : 0);
-                if (grid && grid[0] >= 4 && grid[1] == 1 && grid[0] != want) { grid[0] = (uint16_t)want; changed = YES; }
-                else if (grid && grid[1] >= 4 && grid[0] == 1 && grid[1] != want) { grid[1] = (uint16_t)want; changed = YES; }
+            struct SBHIconGridSize g = {0, 0};
+            if (rl_ivar_bytes(model, "_gridSize", &g, sizeof g, 0) == 0) {
+                rl_log(@"[ArcDock] model grid now %u x %u", g.width, g.height);
+                if (g.width >= 4 && g.height == 1 && g.width != want) { g.width = (uint16_t)want; changed |= rl_ivar_bytes(model, "_gridSize", &g, sizeof g, 1) == 0; }
+                else if (g.height >= 4 && g.width == 1 && g.height != want) { g.height = (uint16_t)want; changed |= rl_ivar_bytes(model, "_gridSize", &g, sizeof g, 1) == 0; }
             } else {
-                rl_log(@"[ArcDock] no _gridSize ivar on model");
+                rl_log(@"[ArcDock] _gridSize not readable on model");
             }
         } else {
             rl_log(@"[ArcDock] list has no model");
