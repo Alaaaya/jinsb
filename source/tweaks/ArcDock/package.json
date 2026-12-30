@@ -1,23 +1,60 @@
 {
   "id": "com.alaaya.arcdock",
   "name": "ArcDock",
-  "version": "1.0",
+  "version": "1.1",
   "author": "Alaaaya",
   "section": "Dock",
-  "description": "More than four apps in the dock, up to ten: swipe the icons sideways for the ones that don't fit, and pick a motion: bob, pulse, wobble, arc or slide.",
+  "description": "More than four apps in the dock, up to ten, in many shapes and designs: swipe the dock sideways for the rest, pick a motion and a look, haptics, auto-hide and a smart dock.",
   "prefs": [
     { "key": "enabled", "title": "Turn on", "kind": "switch", "default": true },
     { "key": "iconsOn", "title": "More icons in the dock", "kind": "switch", "default": true },
     { "key": "icons", "title": "Icons", "kind": "slider", "default": 10, "min": 4, "max": 10, "step": 1 },
-    {
-      "key": "motion",
-      "title": "Motion",
-      "kind": "choice",
-      "default": "bob",
-      "options": ["bob", "pulse", "wobble", "arc", "slide", "off"]
-    },
+
+    { "key": "shape", "title": "Shape", "kind": "choice", "default": "bar",
+      "options": ["bar", "pill", "arc", "fan", "stack3d", "shelf", "radial", "grid25"] },
+    { "key": "arcDeg", "title": "Arc (degrees)", "kind": "slider", "default": 6, "min": 1, "max": 20, "step": 1 },
+    { "key": "iconScale", "title": "Centre icon scale", "kind": "slider", "default": 1.0, "min": 1.0, "max": 1.4, "step": 0.05 },
+    { "key": "dockHeight", "title": "Dock height (pt)", "kind": "slider", "default": 0, "min": 0, "max": 120, "step": 4 },
+
+    { "key": "backgroundMode", "title": "Dock background", "kind": "choice", "default": "glass",
+      "options": ["glass", "clear", "color", "gradient", "image"] },
+    { "key": "bgColor", "title": "Colour (hex RRGGBBAA)", "kind": "text", "default": "202020CC" },
+    { "key": "bgColor2", "title": "Gradient end (hex RRGGBBAA)", "kind": "text", "default": "404040CC" },
+    { "key": "cornerRadius", "title": "Corner radius (pt)", "kind": "slider", "default": 0, "min": 0, "max": 60, "step": 2 },
+    { "key": "blurOn", "title": "Blur", "kind": "switch", "default": false },
+    { "key": "shadowOn", "title": "Shadow / glow", "kind": "switch", "default": false },
+    { "key": "tintIcons", "title": "Tint icons from the app", "kind": "switch", "default": false },
+
+    { "key": "hideLabels", "title": "Hide icon names", "kind": "switch", "default": false },
+    { "key": "hidePageDots", "title": "Hide page dots", "kind": "switch", "default": false },
+    { "key": "showSearch", "title": "Search bar in the dock", "kind": "switch", "default": false },
+    { "key": "showClock", "title": "Small clock", "kind": "switch", "default": false },
+    { "key": "showWeather", "title": "Small weather", "kind": "switch", "default": false },
+    { "key": "showBattery", "title": "Battery ring", "kind": "switch", "default": false },
+
+    { "key": "motion", "title": "Motion", "kind": "choice", "default": "bob",
+      "options": ["bob", "pulse", "wobble", "arc", "slide", "bounce", "parallax", "equalizer", "off"] },
     { "key": "duration", "title": "Duration (seconds)", "kind": "slider", "default": 0.9, "min": 0.4, "max": 2.0, "step": 0.1 },
     { "key": "amplitude", "title": "Amplitude", "kind": "slider", "default": 8, "min": 1, "max": 14, "step": 1 },
-    { "kind": "note", "title": "Swipe the dock sideways with a finger to reach the icons that don't fit; it snaps to the nearest spot. Turn on DockMotion too if you want its bob/pulse/wobble instead." }
+    { "key": "bounceOnOpen", "title": "Bounce when an app opens", "kind": "switch", "default": false },
+    { "key": "pulseOnNotify", "title": "Pulse on a notification", "kind": "switch", "default": false },
+
+    { "key": "smartOn", "title": "Smart dock", "kind": "switch", "default": false },
+    { "key": "appLibraryButton", "title": "App Library button in the dock", "kind": "switch", "default": false },
+    { "key": "recentApps", "title": "Latest / most used apps", "kind": "switch", "default": false },
+    { "key": "timeSuggestions", "title": "Suggestions by time of day", "kind": "switch", "default": false },
+
+    { "key": "quickMenu", "title": "Long press: quick menu (open / hide / pin)", "kind": "switch", "default": false },
+    { "key": "dragReorder", "title": "Long drag: reorder items", "kind": "switch", "default": false },
+    { "key": "doubleTapHide", "title": "Double tap hides the dock", "kind": "switch", "default": false },
+
+    { "key": "haptics", "title": "Haptic on snap / open", "kind": "switch", "default": false },
+    { "key": "softSounds", "title": "Soft sounds", "kind": "switch", "default": false },
+
+    { "key": "autoHide", "title": "Auto-hide when the dock is idle", "kind": "switch", "default": false },
+    { "key": "hideWithKeyboard", "title": "Hide while the keyboard is up", "kind": "switch", "default": false },
+    { "key": "hideInGames", "title": "Hide in games", "kind": "switch", "default": false },
+
+    { "kind": "note", "title": "Swipe the dock sideways with a finger to reach the icons that don't fit; it snaps to the nearest spot. Shapes and looks are applied to the dock view's layer; the irregular ones (arc, fan, stack3d, radial) are experimental." }
   ]
 }
