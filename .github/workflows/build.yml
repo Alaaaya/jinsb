@@ -46,6 +46,19 @@ jobs:
           python3 tools/tweak_asm.py "$APP/RLLocalClasses.h" "$DST/ArcDock_Tweak.s"
           echo "ArcDock assembled: $(wc -l < "$DST/ArcDock_Tweak.s") lines"
 
+
+      - name: Build keyboard extension (xcodegen + xcodebuild, unsigned)
+        run: |
+          set -o pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --spec keyboard/project.yml --project keyboard/JinsbKeyboard.xcodeproj
+          xcodebuild \
+            -project keyboard/JinsbKeyboard.xcodeproj -scheme JinsbKeyboard -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-keyboard \
+            PRODUCT_BUNDLE_IDENTIFIER="${{ inputs.bundle_id }}.keyboard" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
+            build 2>&1 | tee keyboard.log | tail -40
+
       - name: xcodebuild (unsigned)
         run: |
           set -o pipefail
@@ -67,6 +80,11 @@ jobs:
           if [ -z "$APP" ]; then echo "jinsb.app not found"; exit 1; fi
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/
+          APPEX=$(find build-keyboard/Build/Products -maxdepth 3 -name "*.appex" -type d | head -1)
+          if [ -z "$APPEX" ]; then echo "keyboard .appex not found"; exit 1; fi
+          echo "APPEX=$APPEX"
+          mkdir -p "out/Payload/$(basename "$APP")/PlugIns"
+          cp -R "$APPEX" "out/Payload/$(basename "$APP")/PlugIns/"
           (cd out && zip -qry jinsb-unsigned.ipa Payload)
           cp out/jinsb-unsigned.ipa ./
           shasum -a 256 jinsb-unsigned.ipa | tee SHA256SUMS.txt
@@ -79,4 +97,5 @@ jobs:
             jinsb-unsigned.ipa
             SHA256SUMS.txt
             build.log
+            keyboard.log
           if-no-files-found: error
