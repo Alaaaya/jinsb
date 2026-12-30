@@ -6,6 +6,8 @@
 #import <mach/mach_time.h>
 #import <string.h>
 #import <unistd.h>
+#import <mach/mach_host.h>
+#import "krw_vmstats27.h"
 
 static NSString *const KRWBulkErrorDomain = @"com.0xjohnny.krw";
 static const uint64_t kBulkPageSize = 0x4000ULL;
@@ -18,8 +20,8 @@ static const uint64_t kBulkSessionLimitMilliseconds =
 static const size_t kObservedWriteBufferLimit = 1U << 20;
 #endif
 
-_Static_assert(HOST_VM_INFO64_COUNT == 0x68,
-               "24B156 HOST_VM_INFO64 count changed");
+_Static_assert(HOST_VM_INFO64_COUNT == KRW_VMSTATS27_COUNT,
+               "24A446/24B156 HOST_VM_INFO64 count must be 0x68");
 
 static BOOL BulkUsesComposedExactWrite(const KRWTarget *target) {
     return target && target->transientZeroWrite;
