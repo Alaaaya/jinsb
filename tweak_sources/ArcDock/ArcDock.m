@@ -1,10 +1,14 @@
 // ArcDock - more than four apps in the dock: up to ten icons; the ones that don't fit are reached by
 // swiping the dock sideways, and the nearest spot is snapped to with a short ease.  The icons are the
 // dock's own; nothing is hooked, SpringBoard lays the dock out itself after the list's numbers are
-// changed (the same two places Dock5 changes on the floating dock).
+// changed (the same two places Dock5 changes on the floating dock, plus setGridSize: where the list's
+// model has it).
 #import <UIKit/UIKit.h>
+#import <dispatch/dispatch.h>
 
 #define AD "ArcDock"
+
+struct SBHIconGridSize { uint16_t width; uint16_t height; };
 
 // The dock list's own methods (SBDockIconListView) and its layout objects; declared so the
 // compiler lets us send them without knowing SpringBoard's headers.
@@ -23,6 +27,15 @@
 - (NSInteger)numberOfPortraitRows;
 - (NSInteger)numberOfPortraitColumns;
 - (void)setNumberOfPortraitColumns:(NSInteger)columns;
+- (NSInteger)numberOfLandscapeRows;
+- (NSInteger)numberOfLandscapeColumns;
+- (void)setNumberOfLandscapeRows:(NSInteger)rows;
+@end
+
+@interface NSObject (ArcDockModel)
+- (NSUInteger)maxNumberOfIcons;
+- (struct SBHIconGridSize)gridSize;
+- (void)setGridSize:(struct SBHIconGridSize)size;
 @end
 
 static UIView *adFindDock(void) {
@@ -56,25 +69,47 @@ static BOOL adSetCount(UIView *list, NSInteger want) {
         id layout = [(id)list layout];
         id config = [layout respondsToSelector:@selector(layoutConfiguration)] ? [layout layoutConfiguration] : nil;
         if (config) {
-            NSInteger rows = [config numberOfPortraitRows], cols = [config numberOfPortraitColumns];
+            NSInteger rows = [config respondsToSelector:@selector(numberOfPortraitRows)] ? [config numberOfPortraitRows] : 0;
+            NSInteger cols = [config respondsToSelector:@selector(numberOfPortraitColumns)] ? [config numberOfPortraitColumns] : 0;
+            rl_log(@"[ArcDock] layout %@ config rows=%ld cols=%ld (want %ld)",
+                   NSStringFromClass([layout class]), (long)rows, (long)cols, (long)want);
             if (rows == 1 && cols >= 4 && cols != want && [config respondsToSelector:@selector(setNumberOfPortraitColumns:)]) {
                 [config setNumberOfPortraitColumns:want]; changed = YES;
             }
+            // a dock that also carries landscape numbers (4 x 1 in landscape)
+            if ([config respondsToSelector:@selector(numberOfLandscapeColumns)] &&
+                [config respondsToSelector:@selector(numberOfLandscapeRows)]) {
+                NSInteger lc = [config numberOfLandscapeColumns], lr = [config numberOfLandscapeRows];
+                if (lc == 1 && lr >= 4 && lr != want &&
+                    [config respondsToSelector:@selector(setNumberOfLandscapeRows:)]) {
+                    [config setNumberOfLandscapeRows:want]; changed = YES;
+                }
+            }
+        } else {
+            rl_log(@"[ArcDock] no layoutConfiguration on %@", NSStringFromClass([layout class]));
         }
     } @catch (NSException *e) { rl_log(@"[ArcDock] config: %@", e); }
     @try {
         id model = [(id)list model];
         if (model) {
+            rl_log(@"[ArcDock] model %@ maxNumberOfIcons=%lu", NSStringFromClass([model class]),
+                   (unsigned long)([model respondsToSelector:@selector(maxNumberOfIcons)] ? [model maxNumberOfIcons] : 0));
             Ivar iv = rl_class_getInstanceVariable(object_getClass(model), "_gridSize");
             if (iv) {
-                uint16_t *grid = (uint16_t *)((char *)(__bridge void *)model + rl_ivar_getOffset(iv));
+                uint16_t *grid = (uint16_t *)((char *)(void *)model + rl_ivar_getOffset(iv));
+                rl_log(@"[ArcDock] model grid now %u x %u", grid ? grid[0] : 0, grid ? grid[1] : 0);
                 if (grid && grid[0] >= 4 && grid[1] == 1 && grid[0] != want) { grid[0] = (uint16_t)want; changed = YES; }
                 else if (grid && grid[1] >= 4 && grid[0] == 1 && grid[1] != want) { grid[1] = (uint16_t)want; changed = YES; }
+            } else {
+                rl_log(@"[ArcDock] no _gridSize ivar on model");
             }
+        } else {
+            rl_log(@"[ArcDock] list has no model");
         }
     } @catch (NSException *e) { rl_log(@"[ArcDock] model: %@", e); }
     if (changed) {
-        @try { [list setIconsNeedLayout]; [list layoutIconsNow]; } @catch (NSException *e) { rl_log(@"[ArcDock] layout: %@", e); }
+        @try { [(id)list setIconsNeedLayout]; [(id)list layoutIconsNow]; } @catch (NSException *e) { rl_log(@"[ArcDock] layout: %@", e); }
+        @try { [list setNeedsLayout]; } @catch (NSException *e) {}
         rl_log(@"[ArcDock] dock list set to %ld icons", (long)want);
     }
     return changed;
@@ -146,11 +181,12 @@ static void adSetOffset(UIView *list, CGFloat off) {
 #pragma mark - controller
 
 static ArcDockPan *gPan;
+static dispatch_source_t adTimer;
 
 static void adApply(void) {
     if (!rl_pref_bool(AD, "enabled")) { if (gPan.list) adSetOffset(gPan.list, gPan.offset); return; }
     UIView *dock = adFindDock(), *list = adFindList(dock);
-    if (!dock || !list) return;
+    if (!dock || !list) { rl_log(@"[ArcDock] no dock/list found (dock=%@)", dock ? NSStringFromClass(dock.class) : @"nil"); return; }
     if (rl_pref_bool(AD, "iconsOn")) adSetCount(list, adWantIcons());
     if (gPan.dock != dock || gPan.list != list) {
         if (gPan.pan) { @try { [gPan.pan.view removeGestureRecognizer:gPan.pan]; } @catch (NSException *e) {} }
@@ -167,6 +203,10 @@ static void adApply(void) {
 __attribute__((constructor)) static void ArcDockInit(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         adApply();
-        [NSTimer scheduledTimerWithTimeInterval:3.0 repeats:YES block:^(NSTimer *t) { @try { adApply(); } @catch (id e) {} }];
+        if (adTimer) return;
+        adTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+        dispatch_source_set_timer(adTimer, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), 3 * NSEC_PER_SEC, NSEC_PER_SEC);
+        dispatch_source_set_event_handler(adTimer, ^{ @try { adApply(); } @catch (id e) {} });
+        dispatch_resume(adTimer);
     });
 }
