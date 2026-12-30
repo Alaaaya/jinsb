@@ -83,3 +83,152 @@ apply();
 onPrefs(apply);
 onSwitch(state => { active = state; apply(); });
 every(2, () => { if (active) apply(); });      // a dock that was made later
+
+// ---- more than four icons in the dock (4..10) ----
+// The method DockPlus (Lober26) uses: the list's layout numbers (portrait/landscape, the active and the
+// provider's configuration), the model's grid size and the list's visible ranges; SpringBoard lays the
+// dock out itself after that. Icon views are scaled to the dock's width. Nothing is saved.
+const AD_MAX = 10;
+let adOn = true, adStates = [], adNextScan = 0, adScaled = [];
+
+function adIsDock(list) {
+  try { const l = String(list.iconLocation()); return l === 'SBIconLocationDock' || l === 'SBIconLocationFloatingDock'; } catch (e) { return false; }
+}
+function adAxis(pair) {
+  if (!Array.isArray(pair) || pair.length !== 2) return -1;
+  return pair.findIndex((n, i) => Number.isInteger(n) && n >= 4 && n <= AD_MAX && pair[1 - i] === 1);
+}
+function adConfigs(list) {
+  const out = [list.layout().layoutConfiguration()];
+  if (list.respondsToSelector_('layoutProvider')) {
+    const p = list.layoutProvider();
+    if (p && p.respondsToSelector_('layoutForIconLocation:')) {
+      const s = p.layoutForIconLocation_(list.iconLocation());
+      const c = s && s.layoutConfiguration();
+      if (c) out.push(c);
+    }
+  }
+  return out;
+}
+function adRelayout(list, n) {
+  if (list.respondsToSelector_('setVisibleColumnRange:visibleRowRange:')) {
+    const b = list.bounds(), w = b[2], h = b[3];
+    if (w > 0 && h > 0) list.setVisibleColumnRange_visibleRowRange_([0, w >= h ? n : 1], [0, h > w ? n : 1]);
+  }
+  list.setIconsNeedLayout();
+  list.layoutIconsNow();
+}
+function adResize(state, target) {
+  const list = state.list, model = list.model(), cfgs = adConfigs(list);
+  const grid = model.gridSize(), i = adAxis(grid);
+  if (i < 0 || grid[i] !== model.maxNumberOfIcons()) throw Error('unsupported model grid ' + JSON.stringify(grid));
+  if (grid[i] !== 4 && grid[i] !== state.last) throw Error('another dock configuration is active');
+  const changes = [];
+  for (const cfg of cfgs) for (const o of ['Portrait', 'Landscape']) {
+    const a = cfg.call('numberOf' + o + 'Columns'), b = cfg.call('numberOf' + o + 'Rows'), pair = [a, b];
+    const j = adAxis(pair);
+    if (o === 'Landscape' && a === 0 && b === 0) continue;
+    if (j < 0) throw Error('unsupported ' + o + ' ' + a + 'x' + b);
+    if (pair[j] !== 4 && pair[j] !== state.last) throw Error('another dock layout is active');
+    if (pair[j] !== target) changes.push([cfg, o + (j ? 'Rows' : 'Columns'), pair[j]]);
+  }
+  if (grid[i] === target && !changes.length) { state.model = model; return; }
+  if (grid[i] !== target && !model.respondsToSelector_('setGridSize:')) throw Error('setGridSize: unavailable');
+  if (target < grid[i]) {
+    const used = model.respondsToSelector_('numberOfIcons') ? model.numberOfIcons() : list.icons().length;
+    if (!Number.isInteger(used) || used > target) throw Error('remove extra icons before reducing to ' + target);
+  }
+  const undo = [];
+  try {
+    for (const [cfg, key, old] of changes) {
+      if (cfg.call('numberOf' + key) === target) continue;
+      undo.push(() => cfg.call('setNumberOf' + key + ':', old));
+      cfg.call('setNumberOf' + key + ':', target);
+      if (cfg.call('numberOf' + key) !== target) throw Error('layout unchanged');
+    }
+    if (grid[i] !== target) {
+      const g2 = grid.slice(); g2[i] = target;
+      undo.push(() => model.setGridSize_(grid));
+      model.setGridSize_(g2);
+      if (model.maxNumberOfIcons() !== target) throw Error('capacity unchanged');
+    }
+    adRelayout(list, target);
+    if (model.maxNumberOfIcons() !== target) throw Error('capacity reset after layout');
+    state.last = target; state.model = model;
+    log('ArcDock icons: capacity=' + target + ' configs=' + cfgs.length);
+  } catch (e) {
+    for (const r of undo.reverse()) try { r(); } catch (err) {}
+    if (undo.length) try { adRelayout(list, grid[i]); } catch (err) {}
+    throw e;
+  }
+}
+function adTransformMatches(t, s) {
+  return t.length === 6 && t.every((v, i) => Math.abs(v - ((i === 0 || i === 3) ? s : 0)) < 0.0001);
+}
+function adScale(view, s) { view.setTransform_([s, 0, 0, s, 0, 0]); }
+function adFit(list, n, next) {
+  const b = list.bounds(), w = b[2], h = b[3], vertical = h > w;
+  if (!(w > 0 && h > 0)) return;
+  const icons = list.subviews().filter(v => v.isKindOfClass_('SBIconView'));
+  if (!icons.length) return;
+  const centers = icons.map(v => v.center()[vertical ? 1 : 0]).sort((x, y) => x - y);
+  let pitch = Math.max(w, h) / Math.max(n, icons.length);
+  for (let i = 1; i < centers.length; i++) pitch = Math.min(pitch, centers[i] - centers[i - 1]);
+  if (!(pitch > 4)) return;
+  const cap = Math.max(1, Math.min(1.2, Number(pref('iconScale')) || 1));
+  for (const view of icons) {
+    const vb = view.bounds(), vw = vb[2], vh = vb[3];
+    const s = Math.min(cap, (pitch - 4) / (vertical ? vh : vw), Math.min(w, h) / (vertical ? vw : vh));
+    if (!(s > 0)) continue;
+    const old = adScaled.find(e => e.view.isEqual_(view));
+    const t = view.transform();
+    if (!adTransformMatches(t, 1) && !(old && adTransformMatches(t, old.s))) continue;
+    if (!adTransformMatches(t, s)) adScale(view, s);
+    if (old) old.kept = true;
+    if (s !== 1) next.push({ view, s });
+  }
+}
+function adScan() {
+  const found = [];
+  let lists = [];
+  try { lists = views('SBIconListView'); } catch (e) { log('ArcDock icons: scan ' + e); }
+  for (const list of lists) try {
+    if (!adIsDock(list) || !list.window()) continue;
+    found.push(adStates.find(s => s.list.isEqual_(list)) || { list, last: 4 });
+  } catch (e) {}
+  if (!found.length) log('ArcDock icons: dock list not found (' + lists.length + ' lists)');
+  return found;
+}
+function adUpdate() {
+  const now = Date.now(), next = [];
+  if (adOn && now >= adNextScan) { adStates = adScan(); adNextScan = now + 30000; }
+  const want = Math.min(AD_MAX, Math.max(4, Math.round(Number(pref('icons')) || 10)));
+  for (const st of adStates) try {
+    if (adOn && !st.list.window()) { adNextScan = 0; continue; }
+    adResize(st, adOn ? want : 4);
+    if (adOn) adFit(st.list, want, next);
+  } catch (e) { log('ArcDock icons: ' + e); }
+  for (const e of adScaled) try { if (!e.kept && adTransformMatches(e.view.transform(), e.s)) adScale(e.view, 1); } catch (err) {}
+  adScaled = next;
+}
+function adCopy(source, orig) {
+  const copy = orig();
+  if (!adOn || !copy) return copy;
+  try {
+    const owner = adStates.find(s => s.last > 4 && s.model && s.model.isEqual_(source));
+    if (!owner || copy.isEqual_(source) || copy.maxNumberOfIcons() !== 4) return copy;
+    const grid = copy.gridSize(), i = adAxis(grid);
+    if (i >= 0 && grid[i] === 4 && source.maxNumberOfIcons() === owner.last && copy.respondsToSelector_('setGridSize:')) {
+      const g2 = grid.slice(); g2[i] = owner.last;
+      copy.setGridSize_(g2);
+    }
+  } catch (e) {}
+  return copy;
+}
+try { hook('SBIconListModel', 'copyWithZone:', adCopy); } catch (e) { log('ArcDock icons: hook ' + e); }
+function adConfigure() { adOn = !!pref('iconsOn') && !!pref('enabled'); adNextScan = 0; adUpdate(); }
+onPrefs(adConfigure);
+onSwitch(on => { adOn = on && !!pref('iconsOn'); adNextScan = 0; adUpdate(); });
+every(3, () => { if (adOn) adUpdate(); });
+adOn = !!pref('iconsOn') && !!pref('enabled');
+adUpdate();
