@@ -6,6 +6,25 @@
 
 #define AD "ArcDock"
 
+// The dock list's own methods (SBDockIconListView) and its layout objects; declared so the
+// compiler lets us send them without knowing SpringBoard's headers.
+@interface UIView (ArcDockDockList)
+- (id)layout;
+- (id)model;
+- (void)setIconsNeedLayout;
+- (void)layoutIconsNow;
+@end
+
+@interface NSObject (ArcDockDockLayout)
+- (id)layoutConfiguration;
+@end
+
+@interface NSObject (ArcDockDockLayoutConfig)
+- (NSInteger)numberOfPortraitRows;
+- (NSInteger)numberOfPortraitColumns;
+- (void)setNumberOfPortraitColumns:(NSInteger)columns;
+@end
+
 static UIView *adFindDock(void) {
     NSArray *v = rl_find_views("SBDockView");
     if (v.count) return v.firstObject;
@@ -48,7 +67,7 @@ static BOOL adSetCount(UIView *list, NSInteger want) {
         if (model) {
             Ivar iv = rl_class_getInstanceVariable(object_getClass(model), "_gridSize");
             if (iv) {
-                uint16_t *grid = (uint16_t *)((char *)(void *)model + rl_ivar_getOffset(iv));
+                uint16_t *grid = (uint16_t *)((char *)(__bridge void *)model + rl_ivar_getOffset(iv));
                 if (grid && grid[0] >= 4 && grid[1] == 1 && grid[0] != want) { grid[0] = (uint16_t)want; changed = YES; }
                 else if (grid && grid[1] >= 4 && grid[0] == 1 && grid[1] != want) { grid[1] = (uint16_t)want; changed = YES; }
             }
