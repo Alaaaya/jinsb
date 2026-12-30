@@ -1,1 +1,153 @@
-Ly8gQXJjRG9jayAtIG1vcmUgdGhhbiBmb3VyIGFwcHMgaW4gdGhlIGRvY2s6IHVwIHRvIHRlbiBpY29uczsgdGhlIG9uZXMgdGhhdCBkb24ndCBmaXQgYXJlIHJlYWNoZWQgYnkKLy8gc3dpcGluZyB0aGUgZG9jayBzaWRld2F5cywgYW5kIHRoZSBuZWFyZXN0IHNwb3QgaXMgc25hcHBlZCB0byB3aXRoIGEgc2hvcnQgZWFzZS4gIFRoZSBpY29ucyBhcmUgdGhlCi8vIGRvY2sncyBvd247IG5vdGhpbmcgaXMgaG9va2VkLCBTcHJpbmdCb2FyZCBsYXlzIHRoZSBkb2NrIG91dCBpdHNlbGYgYWZ0ZXIgdGhlIGxpc3QncyBudW1iZXJzIGFyZQovLyBjaGFuZ2VkICh0aGUgc2FtZSB0d28gcGxhY2VzIERvY2s1IGNoYW5nZXMgb24gdGhlIGZsb2F0aW5nIGRvY2spLgojaW1wb3J0IDxVSUtpdC9VSUtpdC5oPgoKI2RlZmluZSBBRCAiQXJjRG9jayIKCnN0YXRpYyBVSVZpZXcgKmFkRmluZERvY2sodm9pZCkgewogICAgTlNBcnJheSAqdiA9IHJsX2ZpbmRfdmlld3MoIlNCRG9ja1ZpZXciKTsKICAgIGlmICh2LmNvdW50KSByZXR1cm4gdi5maXJzdE9iamVjdDsKICAgIE5TQXJyYXkgKmYgPSBybF9maW5kX3ZpZXdzKCJTQkZsb2F0aW5nRG9ja1ZpZXciKTsKICAgIHJldHVybiBmLmZpcnN0T2JqZWN0Owp9CgovLyBUaGUgaWNvbiBsaXN0IGluc2lkZSB0aGUgZG9jazogU0JEb2NrSWNvbkxpc3RWaWV3IChiYXIpIC8gU0JGbG9hdGluZ0RvY2tJY29uTGlzdFZpZXcuCnN0YXRpYyBVSVZpZXcgKmFkRmluZExpc3QoVUlWaWV3ICpkb2NrKSB7CiAgICBpZiAoIWRvY2spIHJldHVybiBuaWw7CiAgICBOU011dGFibGVBcnJheSAqcSA9IFtOU011dGFibGVBcnJheSBhcnJheVdpdGhPYmplY3Q6ZG9ja107CiAgICB3aGlsZSAocS5jb3VudCkgewogICAgICAgIFVJVmlldyAqeCA9IHEuZmlyc3RPYmplY3Q7IFtxIHJlbW92ZU9iamVjdEF0SW5kZXg6MF07CiAgICAgICAgZm9yIChVSVZpZXcgKmMgaW4geC5zdWJ2aWV3cykgewogICAgICAgICAgICBOU1N0cmluZyAqbiA9IE5TU3RyaW5nRnJvbUNsYXNzKGMuY2xhc3MpOwogICAgICAgICAgICBpZiAoW24gaGFzU3VmZml4OkAiRG9ja0ljb25MaXN0VmlldyJdKSByZXR1cm4gYzsKICAgICAgICAgICAgaWYgKHEuY291bnQgPCAyMDApIFtxIGFkZE9iamVjdDpjXTsKICAgICAgICB9CiAgICB9CiAgICByZXR1cm4gbmlsOwp9CgpzdGF0aWMgTlNJbnRlZ2VyIGFkV2FudEljb25zKHZvaWQpIHsgZG91YmxlIHYgPSBybF9wcmVmX2RvdWJsZShBRCwgImljb25zIik7IGlmICh2IDwgNCB8fCB2ID4gMTApIHYgPSAxMDsgcmV0dXJuIChOU0ludGVnZXIpdjsgfQoKLy8gQ2hhbmdlIHRoZSBkb2NrJ3Mgb3duIG51bWJlcnM6IHRoZSBsaXN0IGxheW91dCdzIGNvbHVtbnMvcm93cyBhbmQgdGhlIG1vZGVsJ3MgZ3JpZCBzaXplLgpzdGF0aWMgQk9PTCBhZFNldENvdW50KFVJVmlldyAqbGlzdCwgTlNJbnRlZ2VyIHdhbnQpIHsKICAgIEJPT0wgY2hhbmdlZCA9IE5POwogICAgQHRyeSB7CiAgICAgICAgaWQgbGF5b3V0ID0gWyhpZClsaXN0IGxheW91dF07CiAgICAgICAgaWQgY29uZmlnID0gW2xheW91dCByZXNwb25kc1RvU2VsZWN0b3I6QHNlbGVjdG9yKGxheW91dENvbmZpZ3VyYXRpb24pXSA/IFtsYXlvdXQgbGF5b3V0Q29uZmlndXJhdGlvbl0gOiBuaWw7CiAgICAgICAgaWYgKGNvbmZpZykgewogICAgICAgICAgICBOU0ludGVnZXIgcm93cyA9IFtjb25maWcgbnVtYmVyT2ZQb3J0cmFpdFJvd3NdLCBjb2xzID0gW2NvbmZpZyBudW1iZXJPZlBvcnRyYWl0Q29sdW1uc107CiAgICAgICAgICAgIGlmIChyb3dzID09IDEgJiYgY29scyA+PSA0ICYmIGNvbHMgIT0gd2FudCAmJiBbY29uZmlnIHJlc3BvbmRzVG9TZWxlY3RvcjpAc2VsZWN0b3Ioc2V0TnVtYmVyT2ZQb3J0cmFpdENvbHVtbnM6KV0pIHsKICAgICAgICAgICAgICAgIFtjb25maWcgc2V0TnVtYmVyT2ZQb3J0cmFpdENvbHVtbnM6d2FudF07IGNoYW5nZWQgPSBZRVM7CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9IEBjYXRjaCAoTlNFeGNlcHRpb24gKmUpIHsgcmxfbG9nKEAiW0FyY0RvY2tdIGNvbmZpZzogJUAiLCBlKTsgfQogICAgQHRyeSB7CiAgICAgICAgaWQgbW9kZWwgPSBbKGlkKWxpc3QgbW9kZWxdOwogICAgICAgIGlmIChtb2RlbCkgewogICAgICAgICAgICBJdmFyIGl2ID0gcmxfY2xhc3NfZ2V0SW5zdGFuY2VWYXJpYWJsZShvYmplY3RfZ2V0Q2xhc3MobW9kZWwpLCAiX2dyaWRTaXplIik7CiAgICAgICAgICAgIGlmIChpdikgewogICAgICAgICAgICAgICAgdWludDE2X3QgKmdyaWQgPSAodWludDE2X3QgKikoKGNoYXIgKikodm9pZCAqKW1vZGVsICsgcmxfaXZhcl9nZXRPZmZzZXQoaXYpKTsKICAgICAgICAgICAgICAgIGlmIChncmlkICYmIGdyaWRbMF0gPj0gNCAmJiBncmlkWzFdID09IDEgJiYgZ3JpZFswXSAhPSB3YW50KSB7IGdyaWRbMF0gPSAodWludDE2X3Qpd2FudDsgY2hhbmdlZCA9IFlFUzsgfQogICAgICAgICAgICAgICAgZWxzZSBpZiAoZ3JpZCAmJiBncmlkWzFdID49IDQgJiYgZ3JpZFswXSA9PSAxICYmIGdyaWRbMV0gIT0gd2FudCkgeyBncmlkWzFdID0gKHVpbnQxNl90KXdhbnQ7IGNoYW5nZWQgPSBZRVM7IH0KICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0gQGNhdGNoIChOU0V4Y2VwdGlvbiAqZSkgeyBybF9sb2coQCJbQXJjRG9ja10gbW9kZWw6ICVAIiwgZSk7IH0KICAgIGlmIChjaGFuZ2VkKSB7CiAgICAgICAgQHRyeSB7IFtsaXN0IHNldEljb25zTmVlZExheW91dF07IFtsaXN0IGxheW91dEljb25zTm93XTsgfSBAY2F0Y2ggKE5TRXhjZXB0aW9uICplKSB7IHJsX2xvZyhAIltBcmNEb2NrXSBsYXlvdXQ6ICVAIiwgZSk7IH0KICAgICAgICBybF9sb2coQCJbQXJjRG9ja10gZG9jayBsaXN0IHNldCB0byAlbGQgaWNvbnMiLCAobG9uZyl3YW50KTsKICAgIH0KICAgIHJldHVybiBjaGFuZ2VkOwp9CgojcHJhZ21hIG1hcmsgLSBzd2lwZQoKQGludGVyZmFjZSBBcmNEb2NrUGFuIDogTlNPYmplY3QgPFVJR2VzdHVyZVJlY29nbml6ZXJEZWxlZ2F0ZT4KQHByb3BlcnR5IChub25hdG9taWMsIHN0cm9uZykgVUlQYW5HZXN0dXJlUmVjb2duaXplciAqcGFuOwpAcHJvcGVydHkgKG5vbmF0b21pYywgd2VhaykgVUlWaWV3ICpkb2NrOwpAcHJvcGVydHkgKG5vbmF0b21pYywgd2VhaykgVUlWaWV3ICpsaXN0OwpAcHJvcGVydHkgKG5vbmF0b21pYywgYXNzaWduKSBDR0Zsb2F0IHN0YXJ0OwpAcHJvcGVydHkgKG5vbmF0b21pYywgYXNzaWduKSBDR0Zsb2F0IG9mZnNldDsKQGVuZAoKQGltcGxlbWVudGF0aW9uIEFyY0RvY2tQYW4KCnN0YXRpYyB2b2lkIGFkU2V0T2Zmc2V0KFVJVmlldyAqbGlzdCwgQ0dGbG9hdCBvZmYpIHsKICAgIGlmICghbGlzdCkgcmV0dXJuOwogICAgQ0FUcmFuc2Zvcm0zRCB0ID0gQ0FUcmFuc2Zvcm0zRElkZW50aXR5OwogICAgdC5tNDEgPSBvZmY7CiAgICBsaXN0LmxheWVyLnRyYW5zZm9ybSA9IHQ7Cn0KCi0gKENHRmxvYXQpbWF4U2hpZnQgewogICAgVUlWaWV3ICpkb2NrID0gc2VsZi5kb2NrLCAqbGlzdCA9IHNlbGYubGlzdDsKICAgIGlmICghZG9jayB8fCAhbGlzdCkgcmV0dXJuIDA7CiAgICBDR0Zsb2F0IHJvb20gPSBsaXN0LmJvdW5kcy5zaXplLndpZHRoIC0gZG9jay5ib3VuZHMuc2l6ZS53aWR0aDsKICAgIHJldHVybiByb29tID4gNCA/IHJvb20gOiAwOwp9CgovLyBUaGUgc3BvdHMgdGhlIGljb25zIHNuYXAgdG86IG9uZSBkb2NrIHdpZHRoIGFwYXJ0LgotIChDR0Zsb2F0KXNuYXA6KENHRmxvYXQpb2ZmIHsKICAgIENHRmxvYXQgbWF4ID0gW3NlbGYgbWF4U2hpZnRdOwogICAgaWYgKG1heCA8PSAwKSByZXR1cm4gMDsKICAgIENHRmxvYXQgc3RlcCA9IHNlbGYuZG9jay5ib3VuZHMuc2l6ZS53aWR0aCAqIDAuODsKICAgIGlmIChzdGVwIDwgNDApIHN0ZXAgPSA0MDsKICAgIENHRmxvYXQgayA9IHJvdW5kKG9mZiAvIHN0ZXApOwogICAgQ0dGbG9hdCB2ID0gayAqIHN0ZXA7CiAgICBpZiAodiA+IDApIHYgPSAwOwogICAgaWYgKHYgPCAtbWF4KSB2ID0gLW1heDsKICAgIHJldHVybiB2Owp9CgotICh2b2lkKWhhbmRsZTooVUlQYW5HZXN0dXJlUmVjb2duaXplciAqKWcgewogICAgVUlWaWV3ICpsaXN0ID0gc2VsZi5saXN0LCAqZG9jayA9IHNlbGYuZG9jazsKICAgIGlmICghbGlzdCB8fCAhZG9jaykgcmV0dXJuOwogICAgaWYgKGcuc3RhdGUgPT0gVUlHZXN0dXJlUmVjb2duaXplclN0YXRlQmVnYW4pIHsKICAgICAgICBzZWxmLnN0YXJ0ID0gc2VsZi5vZmZzZXQ7CiAgICAgICAgW2xpc3QubGF5ZXIgcmVtb3ZlQWxsQW5pbWF0aW9uc107CiAgICB9IGVsc2UgaWYgKGcuc3RhdGUgPT0gVUlHZXN0dXJlUmVjb2duaXplclN0YXRlQ2hhbmdlZCkgewogICAgICAgIENHRmxvYXQgZHggPSBbZyB0cmFuc2xhdGlvbkluVmlldzpkb2NrXS54OwogICAgICAgIENHRmxvYXQgb2ZmID0gc2VsZi5zdGFydCArIGR4OwogICAgICAgIENHRmxvYXQgbWF4ID0gW3NlbGYgbWF4U2hpZnRdOwogICAgICAgIGlmIChvZmYgPiAxMCkgb2ZmID0gMTA7ICAgICAgICAgICAgICAgICAgICAvLyBydWJiZXIgYmFuZCBvbiB0aGUgbGVmdAogICAgICAgIGVsc2UgaWYgKG9mZiA8IC0obWF4ICsgMTApKSBvZmYgPSAtKG1heCArIDEwKTsKICAgICAgICBzZWxmLm9mZnNldCA9IG9mZjsKICAgICAgICBhZFNldE9mZnNldChsaXN0LCBvZmYpOwogICAgfSBlbHNlIGlmIChnLnN0YXRlID09IFVJR2VzdHVyZVJlY29nbml6ZXJTdGF0ZUVuZGVkIHx8IGcuc3RhdGUgPT0gVUlHZXN0dXJlUmVjb2duaXplclN0YXRlQ2FuY2VsbGVkKSB7CiAgICAgICAgQ0dGbG9hdCB3YW50ID0gW3NlbGYgc25hcDpzZWxmLm9mZnNldF07CiAgICAgICAgc2VsZi5vZmZzZXQgPSB3YW50OwogICAgICAgIFtVSVZpZXcgYW5pbWF0ZVdpdGhEdXJhdGlvbjowLjI1IGRlbGF5OjAgb3B0aW9uczpVSVZpZXdBbmltYXRpb25PcHRpb25DdXJ2ZUVhc2VPdXQgfCBVSVZpZXdBbmltYXRpb25PcHRpb25BbGxvd1VzZXJJbnRlcmFjdGlvbgogICAgICAgICAgICAgICAgICAgICAgICAgYW5pbWF0aW9uczpeeyBhZFNldE9mZnNldChsaXN0LCB3YW50KTsgfSBjb21wbGV0aW9uOm5pbF07CiAgICAgICAgcmxfbG9nKEAiW0FyY0RvY2tdIHNuYXAgJS4wZiAtPiAlLjBmIChtYXggJS4wZikiLCAoZG91YmxlKXNlbGYub2Zmc2V0LCAoZG91YmxlKXdhbnQsIChkb3VibGUpW3NlbGYgbWF4U2hpZnRdKTsKICAgIH0KfQpAZW5kCgojcHJhZ21hIG1hcmsgLSBjb250cm9sbGVyCgpzdGF0aWMgQXJjRG9ja1BhbiAqZ1BhbjsKCnN0YXRpYyB2b2lkIGFkQXBwbHkodm9pZCkgewogICAgaWYgKCFybF9wcmVmX2Jvb2woQUQsICJlbmFibGVkIikpIHsgaWYgKGdQYW4ubGlzdCkgYWRTZXRPZmZzZXQoZ1Bhbi5saXN0LCBnUGFuLm9mZnNldCk7IHJldHVybjsgfQogICAgVUlWaWV3ICpkb2NrID0gYWRGaW5kRG9jaygpLCAqbGlzdCA9IGFkRmluZExpc3QoZG9jayk7CiAgICBpZiAoIWRvY2sgfHwgIWxpc3QpIHJldHVybjsKICAgIGlmIChybF9wcmVmX2Jvb2woQUQsICJpY29uc09uIikpIGFkU2V0Q291bnQobGlzdCwgYWRXYW50SWNvbnMoKSk7CiAgICBpZiAoZ1Bhbi5kb2NrICE9IGRvY2sgfHwgZ1Bhbi5saXN0ICE9IGxpc3QpIHsKICAgICAgICBpZiAoZ1Bhbi5wYW4pIHsgQHRyeSB7IFtnUGFuLnBhbi52aWV3IHJlbW92ZUdlc3R1cmVSZWNvZ25pemVyOmdQYW4ucGFuXTsgfSBAY2F0Y2ggKE5TRXhjZXB0aW9uICplKSB7fSB9CiAgICAgICAgZ1BhbiA9IFtBcmNEb2NrUGFuIG5ld107CiAgICAgICAgZ1Bhbi5kb2NrID0gZG9jazsgZ1Bhbi5saXN0ID0gbGlzdDsgZ1Bhbi5vZmZzZXQgPSAwOwogICAgICAgIGdQYW4ucGFuID0gW1tVSVBhbkdlc3R1cmVSZWNvZ25pemVyIGFsbG9jXSBpbml0V2l0aFRhcmdldDpnUGFuIGFjdGlvbjpAc2VsZWN0b3IoaGFuZGxlOildOwogICAgICAgIGdQYW4ucGFuLmRlbGVnYXRlID0gZ1BhbjsKICAgICAgICBnUGFuLnBhbi5tYXhpbXVtTnVtYmVyT2ZUb3VjaGVzID0gMTsKICAgICAgICBbZG9jayBhZGRHZXN0dXJlUmVjb2duaXplcjpnUGFuLnBhbl07CiAgICAgICAgcmxfbG9nKEAiW0FyY0RvY2tdIGRvY2sgZm91bmQ6ICVALCBsaXN0ICVAIiwgTlNTdHJpbmdGcm9tQ2xhc3MoZG9jay5jbGFzcyksIE5TU3RyaW5nRnJvbUNsYXNzKGxpc3QuY2xhc3MpKTsKICAgIH0KfQoKX19hdHRyaWJ1dGVfXygoY29uc3RydWN0b3IpKSBzdGF0aWMgdm9pZCBBcmNEb2NrSW5pdCh2b2lkKSB7CiAgICBkaXNwYXRjaF9hc3luYyhkaXNwYXRjaF9nZXRfbWFpbl9xdWV1ZSgpLCBeewogICAgICAgIGFkQXBwbHkoKTsKICAgICAgICBbTlNUaW1lciBzY2hlZHVsZWRUaW1lcldpdGhUaW1lSW50ZXJ2YWw6My4wIHJlcGVhdHM6WUVTIGJsb2NrOl4oTlNUaW1lciAqdCkgeyBAdHJ5IHsgYWRBcHBseSgpOyB9IEBjYXRjaCAoaWQgZSkge30gfV07CiAgICB9KTsKfQo=
+// ArcDock - more than four apps in the dock: up to ten icons; the ones that don't fit are reached by
+// swiping the dock sideways, and the nearest spot is snapped to with a short ease.  The icons are the
+// dock's own; nothing is hooked, SpringBoard lays the dock out itself after the list's numbers are
+// changed (the same two places Dock5 changes on the floating dock).
+#import <UIKit/UIKit.h>
+
+#define AD "ArcDock"
+
+static UIView *adFindDock(void) {
+    NSArray *v = rl_find_views("SBDockView");
+    if (v.count) return v.firstObject;
+    NSArray *f = rl_find_views("SBFloatingDockView");
+    return f.firstObject;
+}
+
+// The icon list inside the dock: SBDockIconListView (bar) / SBFloatingDockIconListView.
+static UIView *adFindList(UIView *dock) {
+    if (!dock) return nil;
+    NSMutableArray *q = [NSMutableArray arrayWithObject:dock];
+    while (q.count) {
+        UIView *x = q.firstObject; [q removeObjectAtIndex:0];
+        for (UIView *c in x.subviews) {
+            NSString *n = NSStringFromClass(c.class);
+            if ([n hasSuffix:@"DockIconListView"]) return c;
+            if (q.count < 200) [q addObject:c];
+        }
+    }
+    return nil;
+}
+
+static NSInteger adWantIcons(void) { double v = rl_pref_double(AD, "icons"); if (v < 4 || v > 10) v = 10; return (NSInteger)v; }
+
+// Change the dock's own numbers: the list layout's columns/rows and the model's grid size.
+static BOOL adSetCount(UIView *list, NSInteger want) {
+    BOOL changed = NO;
+    @try {
+        id layout = [(id)list layout];
+        id config = [layout respondsToSelector:@selector(layoutConfiguration)] ? [layout layoutConfiguration] : nil;
+        if (config) {
+            NSInteger rows = [config numberOfPortraitRows], cols = [config numberOfPortraitColumns];
+            if (rows == 1 && cols >= 4 && cols != want && [config respondsToSelector:@selector(setNumberOfPortraitColumns:)]) {
+                [config setNumberOfPortraitColumns:want]; changed = YES;
+            }
+        }
+    } @catch (NSException *e) { rl_log(@"[ArcDock] config: %@", e); }
+    @try {
+        id model = [(id)list model];
+        if (model) {
+            Ivar iv = rl_class_getInstanceVariable(object_getClass(model), "_gridSize");
+            if (iv) {
+                uint16_t *grid = (uint16_t *)((char *)(void *)model + rl_ivar_getOffset(iv));
+                if (grid && grid[0] >= 4 && grid[1] == 1 && grid[0] != want) { grid[0] = (uint16_t)want; changed = YES; }
+                else if (grid && grid[1] >= 4 && grid[0] == 1 && grid[1] != want) { grid[1] = (uint16_t)want; changed = YES; }
+            }
+        }
+    } @catch (NSException *e) { rl_log(@"[ArcDock] model: %@", e); }
+    if (changed) {
+        @try { [list setIconsNeedLayout]; [list layoutIconsNow]; } @catch (NSException *e) { rl_log(@"[ArcDock] layout: %@", e); }
+        rl_log(@"[ArcDock] dock list set to %ld icons", (long)want);
+    }
+    return changed;
+}
+
+#pragma mark - swipe
+
+@interface ArcDockPan : NSObject <UIGestureRecognizerDelegate>
+@property (nonatomic, strong) UIPanGestureRecognizer *pan;
+@property (nonatomic, weak) UIView *dock;
+@property (nonatomic, weak) UIView *list;
+@property (nonatomic, assign) CGFloat start;
+@property (nonatomic, assign) CGFloat offset;
+@end
+
+@implementation ArcDockPan
+
+static void adSetOffset(UIView *list, CGFloat off) {
+    if (!list) return;
+    CATransform3D t = CATransform3DIdentity;
+    t.m41 = off;
+    list.layer.transform = t;
+}
+
+- (CGFloat)maxShift {
+    UIView *dock = self.dock, *list = self.list;
+    if (!dock || !list) return 0;
+    CGFloat room = list.bounds.size.width - dock.bounds.size.width;
+    return room > 4 ? room : 0;
+}
+
+// The spots the icons snap to: one dock width apart.
+- (CGFloat)snap:(CGFloat)off {
+    CGFloat max = [self maxShift];
+    if (max <= 0) return 0;
+    CGFloat step = self.dock.bounds.size.width * 0.8;
+    if (step < 40) step = 40;
+    CGFloat k = round(off / step);
+    CGFloat v = k * step;
+    if (v > 0) v = 0;
+    if (v < -max) v = -max;
+    return v;
+}
+
+- (void)handle:(UIPanGestureRecognizer *)g {
+    UIView *list = self.list, *dock = self.dock;
+    if (!list || !dock) return;
+    if (g.state == UIGestureRecognizerStateBegan) {
+        self.start = self.offset;
+        [list.layer removeAllAnimations];
+    } else if (g.state == UIGestureRecognizerStateChanged) {
+        CGFloat dx = [g translationInView:dock].x;
+        CGFloat off = self.start + dx;
+        CGFloat max = [self maxShift];
+        if (off > 10) off = 10;                    // rubber band on the left
+        else if (off < -(max + 10)) off = -(max + 10);
+        self.offset = off;
+        adSetOffset(list, off);
+    } else if (g.state == UIGestureRecognizerStateEnded || g.state == UIGestureRecognizerStateCancelled) {
+        CGFloat want = [self snap:self.offset];
+        self.offset = want;
+        [UIView animateWithDuration:0.25 delay:0 options:UIViewAnimationOptionCurveEaseOut | UIViewAnimationOptionAllowUserInteraction
+                         animations:^{ adSetOffset(list, want); } completion:nil];
+        rl_log(@"[ArcDock] snap %.0f -> %.0f (max %.0f)", (double)self.offset, (double)want, (double)[self maxShift]);
+    }
+}
+@end
+
+#pragma mark - controller
+
+static ArcDockPan *gPan;
+
+static void adApply(void) {
+    if (!rl_pref_bool(AD, "enabled")) { if (gPan.list) adSetOffset(gPan.list, gPan.offset); return; }
+    UIView *dock = adFindDock(), *list = adFindList(dock);
+    if (!dock || !list) return;
+    if (rl_pref_bool(AD, "iconsOn")) adSetCount(list, adWantIcons());
+    if (gPan.dock != dock || gPan.list != list) {
+        if (gPan.pan) { @try { [gPan.pan.view removeGestureRecognizer:gPan.pan]; } @catch (NSException *e) {} }
+        gPan = [ArcDockPan new];
+        gPan.dock = dock; gPan.list = list; gPan.offset = 0;
+        gPan.pan = [[UIPanGestureRecognizer alloc] initWithTarget:gPan action:@selector(handle:)];
+        gPan.pan.delegate = gPan;
+        gPan.pan.maximumNumberOfTouches = 1;
+        [dock addGestureRecognizer:gPan.pan];
+        rl_log(@"[ArcDock] dock found: %@, list %@", NSStringFromClass(dock.class), NSStringFromClass(list.class));
+    }
+}
+
+__attribute__((constructor)) static void ArcDockInit(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        adApply();
+        [NSTimer scheduledTimerWithTimeInterval:3.0 repeats:YES block:^(NSTimer *t) { @try { adApply(); } @catch (id e) {} }];
+    });
+}
