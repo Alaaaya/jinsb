@@ -1,1 +1,82 @@
-bmFtZTogQnVpbGQgamluc2IgKHVuc2lnbmVkIElQQSkKCm9uOgogIHdvcmtmbG93X2Rpc3BhdGNoOgogICAgaW5wdXRzOgogICAgICBydW5uZXI6CiAgICAgICAgZGVzY3JpcHRpb246IFJ1bm5lciBsYWJlbAogICAgICAgIHR5cGU6IGNob2ljZQogICAgICAgIGRlZmF1bHQ6IG1hY29zLTI2LWludGVsCiAgICAgICAgb3B0aW9uczoKICAgICAgICAgIC0gbWFjb3MtMjYtaW50ZWwKICAgICAgICAgIC0gbWFjb3MtMjYKICAgICAgYnVuZGxlX2lkOgogICAgICAgIGRlc2NyaXB0aW9uOiBQUk9EVUNUX0JVTkRMRV9JREVOVElGSUVSCiAgICAgICAgZGVmYXVsdDogY29tLmFsYWF5YS5qaW5zYgogICAgICB0ZWFtOgogICAgICAgIGRlc2NyaXB0aW9uOiBERVZFTE9QTUVOVF9URUFNIChlbXB0eSBmb3Igbm9uZSkKICAgICAgICBkZWZhdWx0OiAiIgogICAgICBkZXBsb3ltZW50X3RhcmdldDoKICAgICAgICBkZXNjcmlwdGlvbjogSVBIT05FT1NfREVQTE9ZTUVOVF9UQVJHRVQgKGVtcHR5IGtlZXBzIHRoZSBwcm9qZWN0J3MgMjYuNSkKICAgICAgICBkZWZhdWx0OiAiIgoKcGVybWlzc2lvbnM6CiAgY29udGVudHM6IHJlYWQKCmpvYnM6CiAgYnVpbGQ6CiAgICBydW5zLW9uOiAke3sgaW5wdXRzLnJ1bm5lciB9fQogICAgdGltZW91dC1taW51dGVzOiAzMAogICAgc3RlcHM6CiAgICAgIC0gdXNlczogYWN0aW9ucy9jaGVja291dEB2NAoKICAgICAgLSBuYW1lOiBCdWlsZCB0aGUgYnVpbHQtaW4gc291cmNlIChKUyB0d2Vha3MgLT4gZGVmYXVsdF9zb3VyY2UuanNvbikKICAgICAgICBydW46IHB5dGhvbjMgdG9vbHMvbWFrZV9zb3VyY2UucHkgc291cmNlIC0taW5saW5lIGppbnNiL2RlZmF1bHRfc291cmNlLmpzb24KCiAgICAgIC0gbmFtZTogQnVpbGQgdGhlIG5hdGl2ZSBBcmNEb2NrIHR3ZWFrIChjbGFuZyAtUyAtPiBqaW5zYi9Ud2Vha3MvQXJjRG9jaykKICAgICAgICBydW46IHwKICAgICAgICAgIEFQUD0iJFBXRC9qaW5zYiI7IFNSQz0iJFBXRC90d2Vha19zb3VyY2VzL0FyY0RvY2siOyBEU1Q9IiRBUFAvVHdlYWtzL0FyY0RvY2siCiAgICAgICAgICBybSAtcmYgIiREU1QiOyBta2RpciAtcCAiJERTVCIKICAgICAgICAgIFNESz0kKHhjcnVuIC0tc2RrIGlwaG9uZW9zIC0tc2hvdy1zZGstcGF0aCkKICAgICAgICAgIHhjcnVuIC0tc2RrIGlwaG9uZW9zIGNsYW5nIC1hcmNoIGFybTY0ZSAtbWlwaG9uZW9zLXZlcnNpb24tbWluPTE1LjAgLWlzeXNyb290ICIkU0RLIiAtUyAtT3MgLWcwIC1mbW9kdWxlcyBcCiAgICAgICAgICAgIC1mbm8tb2JqYy1tc2dzZW5kLXNlbGVjdG9yLXN0dWJzIC1mb2JqYy1hcmMgLUkiJFNSQyIgLUkiJEFQUCIgLWluY2x1ZGUgIiRBUFAvUkxUd2Vhay5oIiBcCiAgICAgICAgICAgIC1EVEhFT1NfUEFDS0FHRV9JTlNUQUxMX1BSRUZJWD0nIi92YXIvamIiJyAtZm1hY3JvLXByZWZpeC1tYXA9IiRTUkMvIj0gXAogICAgICAgICAgICAtV25vLWRlcHJlY2F0ZWQtZGVjbGFyYXRpb25zIC1Xbm8tdW51c2VkIC1Xbm8tb2JqYy1tZXRob2QtYWNjZXNzIC1Xbm8taW5jb21wbGV0ZS1pbXBsZW1lbnRhdGlvbiAtV25vLXVuZ3VhcmRlZC1hdmFpbGFiaWxpdHkgXAogICAgICAgICAgICAiJFNSQy9BcmNEb2NrLm0iIC1vICIkRFNUL0FyY0RvY2tfVHdlYWsucyIKICAgICAgICAgIHB5dGhvbjMgdG9vbHMvdHdlYWtfYXNtLnB5ICIkQVBQL1JMTG9jYWxDbGFzc2VzLmgiICIkRFNUL0FyY0RvY2tfVHdlYWsucyIKICAgICAgICAgIGVjaG8gIkFyY0RvY2sgYXNzZW1ibGVkOiAkKHdjIC1sIDwgIiREU1QvQXJjRG9ja19Ud2Vhay5zIikgbGluZXMiCgogICAgICAtIG5hbWU6IHhjb2RlYnVpbGQgKHVuc2lnbmVkKQogICAgICAgIHJ1bjogfAogICAgICAgICAgc2V0IC1vIHBpcGVmYWlsCiAgICAgICAgICBFWFRSQT0oKQogICAgICAgICAgaWYgWyAtbiAiJHt7IGlucHV0cy5kZXBsb3ltZW50X3RhcmdldCB9fSIgXTsgdGhlbiBFWFRSQSs9KCJJUEhPTkVPU19ERVBMT1lNRU5UX1RBUkdFVD0ke3sgaW5wdXRzLmRlcGxveW1lbnRfdGFyZ2V0IH19Iik7IGZpCiAgICAgICAgICB4Y29kZWJ1aWxkIFwKICAgICAgICAgICAgLXByb2plY3Qgamluc2IueGNvZGVwcm9qIC1zY2hlbWUgamluc2IgLWNvbmZpZ3VyYXRpb24gRGVidWcgLXNkayBpcGhvbmVvcyBcCiAgICAgICAgICAgIC1kZXN0aW5hdGlvbiAnZ2VuZXJpYy9wbGF0Zm9ybT1pT1MnIFwKICAgICAgICAgICAgLWRlcml2ZWREYXRhUGF0aCBidWlsZCBcCiAgICAgICAgICAgIERFVkVMT1BNRU5UX1RFQU09IiR7eyBpbnB1dHMudGVhbSB9fSIgXAogICAgICAgICAgICBQUk9EVUNUX0JVTkRMRV9JREVOVElGSUVSPSIke3sgaW5wdXRzLmJ1bmRsZV9pZCB9fSIgXAogICAgICAgICAgICBBUkNIUz1hcm02NGUgT05MWV9BQ1RJVkVfQVJDSD1OTyBcCiAgICAgICAgICAgIENPREVfU0lHTklOR19BTExPV0VEPU5PIENPREVfU0lHTklOR19SRVFVSVJFRD1OTyBDT0RFX1NJR05fSURFTlRJVFk9IFwKICAgICAgICAgICAgIiR7RVhUUkFbQF19IiBidWlsZCAyPiYxIHwgdGVlIGJ1aWxkLmxvZyB8IHRhaWwgLTYwCgogICAgICAtIG5hbWU6IFBhY2thZ2UgdW5zaWduZWQgSVBBIGFuZCAuYXBwCiAgICAgICAgcnVuOiB8CiAgICAgICAgICBBUFA9JChmaW5kIGJ1aWxkL0J1aWxkL1Byb2R1Y3RzIC1tYXhkZXB0aCAzIC1uYW1lIGppbnNiLmFwcCAtdHlwZSBkIHwgaGVhZCAtMSkKICAgICAgICAgIGlmIFsgLXogIiRBUFAiIF07IHRoZW4gZWNobyAiamluc2IuYXBwIG5vdCBmb3VuZCI7IGV4aXQgMTsgZmkKICAgICAgICAgIG1rZGlyIC1wIG91dC9QYXlsb2FkCiAgICAgICAgICBjcCAtUiAiJEFQUCIgb3V0L1BheWxvYWQvCiAgICAgICAgICAoY2Qgb3V0ICYmIHppcCAtcXJ5IGppbnNiLXVuc2lnbmVkLmlwYSBQYXlsb2FkKQogICAgICAgICAgY3Agb3V0L2ppbnNiLXVuc2lnbmVkLmlwYSAuLwogICAgICAgICAgc2hhc3VtIC1hIDI1NiBqaW5zYi11bnNpZ25lZC5pcGEgfCB0ZWUgU0hBMjU2U1VNUy50eHQKICAgICAgICAgIGxzIC1sIGppbnNiLXVuc2lnbmVkLmlwYQoKICAgICAgLSB1c2VzOiBhY3Rpb25zL3VwbG9hZC1hcnRpZmFjdEB2NAogICAgICAgIHdpdGg6CiAgICAgICAgICBuYW1lOiBqaW5zYi11bnNpZ25lZC1pcGEKICAgICAgICAgIHBhdGg6IHwKICAgICAgICAgICAgamluc2ItdW5zaWduZWQuaXBhCiAgICAgICAgICAgIFNIQTI1NlNVTVMudHh0CiAgICAgICAgICAgIGJ1aWxkLmxvZwogICAgICAgICAgaWYtbm8tZmlsZXMtZm91bmQ6IGVycm9yCg==
+name: Build jinsb (unsigned IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner label
+        type: choice
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - macos-26
+      bundle_id:
+        description: PRODUCT_BUNDLE_IDENTIFIER
+        default: com.alaaya.jinsb
+      team:
+        description: DEVELOPMENT_TEAM (empty for none)
+        default: ""
+      deployment_target:
+        description: IPHONEOS_DEPLOYMENT_TARGET (empty keeps the project's 26.5)
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the built-in source (JS tweaks -> default_source.json)
+        run: python3 tools/make_source.py source --inline jinsb/default_source.json
+
+      - name: Build the native ArcDock tweak (clang -S -> jinsb/Tweaks/ArcDock)
+        run: |
+          APP="$PWD/jinsb"; SRC="$PWD/tweak_sources/ArcDock"; DST="$APP/Tweaks/ArcDock"
+          rm -rf "$DST"; mkdir -p "$DST"
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang -arch arm64e -miphoneos-version-min=15.0 -isysroot "$SDK" -S -Os -g0 -fmodules \
+            -fno-objc-msgsend-selector-stubs -fobjc-arc -I"$SRC" -I"$APP" -include "$APP/RLTweak.h" \
+            -DTHEOS_PACKAGE_INSTALL_PREFIX='"/var/jb"' -fmacro-prefix-map="$SRC/"= \
+            -Wno-deprecated-declarations -Wno-unused -Wno-objc-method-access -Wno-incomplete-implementation -Wno-unguarded-availability \
+            "$SRC/ArcDock.m" -o "$DST/ArcDock_Tweak.s"
+          python3 tools/tweak_asm.py "$APP/RLLocalClasses.h" "$DST/ArcDock_Tweak.s"
+          echo "ArcDock assembled: $(wc -l < "$DST/ArcDock_Tweak.s") lines"
+
+      - name: xcodebuild (unsigned)
+        run: |
+          set -o pipefail
+          EXTRA=()
+          if [ -n "${{ inputs.deployment_target }}" ]; then EXTRA+=("IPHONEOS_DEPLOYMENT_TARGET=${{ inputs.deployment_target }}"); fi
+          xcodebuild \
+            -project jinsb.xcodeproj -scheme jinsb -configuration Debug -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            DEVELOPMENT_TEAM="${{ inputs.team }}" \
+            PRODUCT_BUNDLE_IDENTIFIER="${{ inputs.bundle_id }}" \
+            ARCHS=arm64e ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
+            "${EXTRA[@]}" build 2>&1 | tee build.log | tail -60
+
+      - name: Package unsigned IPA and .app
+        run: |
+          APP=$(find build/Build/Products -maxdepth 3 -name jinsb.app -type d | head -1)
+          if [ -z "$APP" ]; then echo "jinsb.app not found"; exit 1; fi
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          (cd out && zip -qry jinsb-unsigned.ipa Payload)
+          cp out/jinsb-unsigned.ipa ./
+          shasum -a 256 jinsb-unsigned.ipa | tee SHA256SUMS.txt
+          ls -l jinsb-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jinsb-unsigned-ipa
+          path: |
+            jinsb-unsigned.ipa
+            SHA256SUMS.txt
+            build.log
+          if-no-files-found: error
