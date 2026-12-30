@@ -186,7 +186,7 @@ static void adApply(void) {
     if (!rl_pref_bool(AD, "enabled")) { if (gPan.list) adSetOffset(gPan.list, gPan.offset); return; }
     UIView *dock = adFindDock(), *list = adFindList(dock);
     if (!dock || !list) { rl_log(@"[ArcDock] no dock/list found (dock=%@)", dock ? NSStringFromClass(dock.class) : @"nil"); return; }
-    if (rl_pref_bool(AD, "iconsOn")) adSetCount(list, adWantIcons());
+    // icon capacity is done in tweak.js (DockPlus method: layout numbers, grid size, visible ranges)
     if (gPan.dock != dock || gPan.list != list) {
         if (gPan.pan) { @try { [gPan.pan.view removeGestureRecognizer:gPan.pan]; } @catch (NSException *e) {} }
         gPan = [ArcDockPan new];
