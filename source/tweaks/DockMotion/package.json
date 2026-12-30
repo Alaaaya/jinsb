@@ -1,0 +1,45 @@
+{
+  "id": "com.alaaya.dockmotion",
+  "name": "DockMotion",
+  "version": "1.0",
+  "author": "Alaaaya",
+  "section": "Dock",
+  "description": "The dock moves a little: bob (up and down), pulse (grows a bit) or wobble (tilts). Core Animation on the dock's layer only; nothing is saved, so a respring clears it.",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Turn on",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "motion",
+      "title": "Motion",
+      "kind": "choice",
+      "default": "bob",
+      "options": ["bob", "pulse", "wobble", "off"]
+    },
+    {
+      "key": "duration",
+      "title": "Duration (seconds)",
+      "kind": "slider",
+      "default": 0.9,
+      "min": 0.4,
+      "max": 2.0,
+      "step": 0.1
+    },
+    {
+      "key": "amplitude",
+      "title": "Amplitude",
+      "kind": "slider",
+      "default": 8,
+      "min": 1,
+      "max": 14,
+      "step": 1
+    },
+    {
+      "kind": "note",
+      "title": "bob: amplitude is points (1–14). pulse: grows by amplitude/100. wobble: tilts by amplitude/100 radians."
+    }
+  ]
+}
