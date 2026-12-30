@@ -6,7 +6,7 @@
 #import <UIKit/UIKit.h>
 #import <dispatch/dispatch.h>
 
-#define AD "ArcDock"
+#define AD "com.alaaya.arcdock"
 
 struct SBHIconGridSize { uint16_t width; uint16_t height; };
 
@@ -58,60 +58,6 @@ static UIView *adFindList(UIView *dock) {
         }
     }
     return nil;
-}
-
-static NSInteger adWantIcons(void) { double v = rl_pref_double(AD, "icons"); if (v < 4 || v > 10) v = 10; return (NSInteger)v; }
-
-// Change the dock's own numbers: the list layout's columns/rows and the model's grid size.
-static BOOL adSetCount(UIView *list, NSInteger want) {
-    BOOL changed = NO;
-    @try {
-        id layout = [(id)list layout];
-        id config = [layout respondsToSelector:@selector(layoutConfiguration)] ? [layout layoutConfiguration] : nil;
-        if (config) {
-            NSInteger rows = [config respondsToSelector:@selector(numberOfPortraitRows)] ? [config numberOfPortraitRows] : 0;
-            NSInteger cols = [config respondsToSelector:@selector(numberOfPortraitColumns)] ? [config numberOfPortraitColumns] : 0;
-            rl_log(@"[ArcDock] layout %@ config rows=%ld cols=%ld (want %ld)",
-                   NSStringFromClass([layout class]), (long)rows, (long)cols, (long)want);
-            if (rows == 1 && cols >= 4 && cols != want && [config respondsToSelector:@selector(setNumberOfPortraitColumns:)]) {
-                [config setNumberOfPortraitColumns:want]; changed = YES;
-            }
-            // a dock that also carries landscape numbers (4 x 1 in landscape)
-            if ([config respondsToSelector:@selector(numberOfLandscapeColumns)] &&
-                [config respondsToSelector:@selector(numberOfLandscapeRows)]) {
-                NSInteger lc = [config numberOfLandscapeColumns], lr = [config numberOfLandscapeRows];
-                if (lc == 1 && lr >= 4 && lr != want &&
-                    [config respondsToSelector:@selector(setNumberOfLandscapeRows:)]) {
-                    [config setNumberOfLandscapeRows:want]; changed = YES;
-                }
-            }
-        } else {
-            rl_log(@"[ArcDock] no layoutConfiguration on %@", NSStringFromClass([layout class]));
-        }
-    } @catch (NSException *e) { rl_log(@"[ArcDock] config: %@", e); }
-    @try {
-        id model = [(id)list model];
-        if (model) {
-            rl_log(@"[ArcDock] model %@ maxNumberOfIcons=%lu", NSStringFromClass([model class]),
-                   (unsigned long)([model respondsToSelector:@selector(maxNumberOfIcons)] ? [model maxNumberOfIcons] : 0));
-            struct SBHIconGridSize g = {0, 0};
-            if (rl_ivar_bytes(model, "_gridSize", &g, sizeof g, 0) == 0) {
-                rl_log(@"[ArcDock] model grid now %u x %u", g.width, g.height);
-                if (g.width >= 4 && g.height == 1 && g.width != want) { g.width = (uint16_t)want; changed |= rl_ivar_bytes(model, "_gridSize", &g, sizeof g, 1) == 0; }
-                else if (g.height >= 4 && g.width == 1 && g.height != want) { g.height = (uint16_t)want; changed |= rl_ivar_bytes(model, "_gridSize", &g, sizeof g, 1) == 0; }
-            } else {
-                rl_log(@"[ArcDock] _gridSize not readable on model");
-            }
-        } else {
-            rl_log(@"[ArcDock] list has no model");
-        }
-    } @catch (NSException *e) { rl_log(@"[ArcDock] model: %@", e); }
-    if (changed) {
-        @try { [(id)list setIconsNeedLayout]; [(id)list layoutIconsNow]; } @catch (NSException *e) { rl_log(@"[ArcDock] layout: %@", e); }
-        @try { [list setNeedsLayout]; } @catch (NSException *e) {}
-        rl_log(@"[ArcDock] dock list set to %ld icons", (long)want);
-    }
-    return changed;
 }
 
 #pragma mark - swipe
@@ -183,7 +129,9 @@ static ArcDockPan *gPan;
 static dispatch_source_t adTimer;
 
 static void adApply(void) {
-    if (!rl_pref_bool(AD, "enabled")) { if (gPan.list) adSetOffset(gPan.list, gPan.offset); return; }
+    id en = rl_pref(AD, "enabled");
+    BOOL on = [en respondsToSelector:@selector(boolValue)] ? [en boolValue] : YES;   // no stored value: on
+    if (!on) { if (gPan.list) adSetOffset(gPan.list, gPan.offset); return; }
     UIView *dock = adFindDock(), *list = adFindList(dock);
     if (!dock || !list) { rl_log(@"[ArcDock] no dock/list found (dock=%@)", dock ? NSStringFromClass(dock.class) : @"nil"); return; }
     // icon capacity is done in tweak.js (DockPlus method: layout numbers, grid size, visible ranges)
