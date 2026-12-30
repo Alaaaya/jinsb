@@ -122,17 +122,21 @@ function adResize(state, target) {
   const list = state.list, model = list.model(), cfgs = adConfigs(list);
   const grid = model.gridSize(), i = adAxis(grid);
   if (i < 0 || grid[i] !== model.maxNumberOfIcons()) throw Error('unsupported model grid ' + JSON.stringify(grid));
-  if (grid[i] !== 4 && grid[i] !== state.last) throw Error('another dock configuration is active');
+  if (grid[i] !== 4 && grid[i] !== state.last && grid[i] !== target) throw Error('another dock configuration is active');
   const changes = [];
   for (const cfg of cfgs) for (const o of ['Portrait', 'Landscape']) {
     const a = cfg.call('numberOf' + o + 'Columns'), b = cfg.call('numberOf' + o + 'Rows'), pair = [a, b];
     const j = adAxis(pair);
     if (o === 'Landscape' && a === 0 && b === 0) continue;
     if (j < 0) throw Error('unsupported ' + o + ' ' + a + 'x' + b);
-    if (pair[j] !== 4 && pair[j] !== state.last) throw Error('another dock layout is active');
+    if (pair[j] !== 4 && pair[j] !== state.last && pair[j] !== target) throw Error('another dock layout is active');
     if (pair[j] !== target) changes.push([cfg, o + (j ? 'Rows' : 'Columns'), pair[j]]);
   }
-  if (grid[i] === target && !changes.length) { state.model = model; return; }
+  if (grid[i] === target && !changes.length) {
+    state.model = model;
+    if (state.ranged !== target) { adRelayout(list, target); state.ranged = target; log('ArcDock icons: relayout at ' + target); }
+    return;
+  }
   if (grid[i] !== target && !model.respondsToSelector_('setGridSize:')) throw Error('setGridSize: unavailable');
   if (target < grid[i]) {
     const used = model.respondsToSelector_('numberOfIcons') ? model.numberOfIcons() : list.icons().length;
@@ -154,7 +158,7 @@ function adResize(state, target) {
     }
     adRelayout(list, target);
     if (model.maxNumberOfIcons() !== target) throw Error('capacity reset after layout');
-    state.last = target; state.model = model;
+    state.last = target; state.model = model; state.ranged = target;
     log('ArcDock icons: capacity=' + target + ' configs=' + cfgs.length);
   } catch (e) {
     for (const r of undo.reverse()) try { r(); } catch (err) {}
