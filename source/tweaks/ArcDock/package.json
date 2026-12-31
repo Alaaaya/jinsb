@@ -1,10 +1,10 @@
 {
   "id": "com.alaaya.arcdock",
   "name": "ArcDock",
-  "version": "1.13",
+  "version": "1.15",
   "author": "Alaaaya",
   "section": "Dock",
-  "description": "Crash-safe slim build: the stable ArcDock 1.4 dock. More than four apps in the dock, up to ten, in several shapes and looks, with swipe and motion.",
+  "description": "More apps in the dock, in several shapes and looks, with swipe and motion.",
   "prefs": [
     {
       "key": "enabled",
@@ -195,12 +195,6 @@
     {
       "key": "fxCarousel",
       "title": "3D carousel · دوران ثلاثي الأبعاد",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "fxCarouselAuto",
-      "title": "Auto-spin carousel · دوران تلقائي",
       "kind": "switch",
       "default": false
     },

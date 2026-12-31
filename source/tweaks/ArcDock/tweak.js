@@ -1,207 +1,4 @@
-// ArcDock - dock look + motion. Core Animation and CALayer properties on the dock view; nothing saved,
-// so a respring clears it. Shape/look values come from the prefs (package.json).
-const KEY = "alaaya.arcdock";
-
-// 1.10: "Icon shape" options are shown as bilingual text (the menu shows the stored option text itself),
-// so map them back to the keys below. Plain English values work too.
-const AD_ICON_MASKS = { "system · عادي": "none", "circle · دائري": "circle", "rounded · مربع مستدير": "rounded", "square · مربع": "square",
-  "circle": "circle", "rounded": "rounded", "square": "square" };
-function adIconMaskPref() {
-  const v = pref("iconMask");
-  if (v === undefined || v === null) return "none";
-  return AD_ICON_MASKS[String(v).trim()] || "none";
-}
-
-let adDockCache = [], adDockNextScan = 0;
-function docks(force) {
-  const now = Date.now();
-  if (!force && adDockCache.length && now < adDockNextScan) {
-    let ok = true;
-    for (const d of adDockCache) { try { if (!d.window()) { ok = false; break; } } catch (e) { ok = false; break; } }
-    if (ok) return adDockCache;
-  }
-  const out = [];
-  for (const name of ["SBDockView", "SBFloatingDockView"]) {
-    try { for (const v of views(name)) out.push(v); } catch (e) { log("ArcDock: views", name, e); }
-  }
-  adDockCache = out;
-  adDockNextScan = now + 30000;
-  return out;
-}
-
-function hexColor(hex, alpha) {
-  try {
-    const s = String(hex || "202020CC").replace("#", "");
-    const r = parseInt(s.substr(0, 2), 16) / 255, g = parseInt(s.substr(2, 2), 16) / 255, b = parseInt(s.substr(4, 2), 16) / 255;
-    const a = s.length >= 8 ? parseInt(s.substr(6, 2), 16) / 255 : alpha;
-    return cls("UIColor").colorWithRed_green_blue_alpha_(r, g, b, a);
-  } catch (e) { return null; }
-}
-
-function descendants(view) {
-  const out = [];
-  const q = [view];
-  while (q.length && out.length < 80) {
-    const x = q.shift();
-    let subs = [];
-    try { subs = x.subviews() || []; } catch (e) { subs = []; }
-    for (const s of subs) { out.push(s); q.push(s); }
-  }
-  return out;
-}
-
-function isPlate(v) {
-  try {
-    const n = String(v.class());
-    if (/Icon/i.test(n)) return false;
-    return /Background|Material|VisualEffect|Platter|Backdrop/i.test(n);
-  } catch (e) { return false; }
-}
-
-function platesOf(dock) {
-  const out = [];
-  for (const v of descendants(dock)) if (isPlate(v)) out.push(v);
-  try {
-    for (const p of views("SBFloatingDockPlatterView")) {
-      if (!out.some(x => x.isEqual_(p))) out.push(p);
-    }
-  } catch (e) {}
-  return out;
-}
-
-const GRAD = "alaaya.arcdock.gradient";
-
-function removeGradient(dock) {
-  try {
-    const subs = dock.layer().sublayers() || [];
-    for (const s of subs) {
-      try { if (String(s.name()) === GRAD) s.removeFromSuperlayer(); } catch (e) {}
-    }
-  } catch (e) {}
-}
-
-function paintGradient(dock) {
-  removeGradient(dock);
-  try {
-    const g = cls("CAGradientLayer").layer();
-    g.setName_(GRAD);
-    const b = dock.bounds();
-    g.setFrame_(b);
-    const c1 = hexColor(pref("bgColor"), 0.85);
-    const c2 = hexColor(pref("bgColor2"), 0.85);
-    const cg = (c) => { try { return c.CGColor(); } catch (e) { return c; } };
-    if (c1 && c2) g.setColors_([cg(c1), cg(c2)]);
-    g.setStartPoint_([0, 0.5]);
-    g.setEndPoint_([1, 0.5]);
-    dock.layer().insertSublayer_atIndex_(g, 0);
-  } catch (e) { log("ArcDock: gradient", e); }
-}
-
-function setPlateAlpha(dock, alpha) {
-  for (const p of platesOf(dock)) {
-    try {
-      whenGone(p, "setAlpha:", 1);
-      if (Math.abs(Number(p.alpha()) - alpha) > 0.01) p.setAlpha_(alpha);
-    } catch (e) {}
-  }
-}
-
-let adLookSig = [];
-function applyLook(dock) {
-  try {
-    const on = active && !!pref("enabled");
-    const shape = String(pref("shape") || "bar");
-    const bg = on ? String(pref("backgroundMode") || "glass") : "glass";
-    const bgC = String(pref("bgColor") || ""), bgC2 = String(pref("bgColor2") || "");
-    const blurOn = on && !!pref("blurOn"), shadowOn = on && !!pref("shadowOn");
-    const b = dock.bounds(), bw = Math.round(Number(b[2]) || 0), bh = Math.round(Number(b[3]) || 0);
-    let radius = Number(pref("cornerRadius")) || 0;
-    if (on && (shape === "pill" || shape === "shelf") && radius <= 0) {
-      radius = Math.max(12, Math.min(bw, bh) / 2);
-    }
-    if (!on) radius = 0;
-    const sig = (on ? 1 : 0) + "|" + shape + "|" + radius + "|" + bg + "|" + bgC + "|" + bgC2 + "|" + (blurOn ? 1 : 0) + "|" + (shadowOn ? 1 : 0) + "|" + bw + "|" + bh;
-    const prev = adLookSig.find(e => { try { return e.dock.isEqual_(dock); } catch (err) { return false; } });
-    if (prev && prev.sig === sig) return;
-    if (prev) prev.sig = sig; else adLookSig.push({ dock, sig });
-
-    const layer = dock.layer();
-    if (Math.abs(Number(layer.cornerRadius()) - radius) > 0.01) layer.setCornerRadius_(radius);
-    if (radius > 0 && !layer.masksToBounds()) layer.setMasksToBounds_(true);
-
-    const plates = platesOf(dock);
-
-    for (const x of [dock].concat(plates)) {
-      try {
-        if (!x.respondsToSelector_("sbh_hasGlass")) continue;
-        whenGone(x, "sbh_applyDockGlass", 0);
-        const wantClear = bg === "clear" || bg === "color" || bg === "gradient";
-        if (wantClear && x.sbh_hasGlass()) x.sbh_removeGlass();
-        else if (!wantClear && !x.sbh_hasGlass()) x.sbh_applyDockGlass();
-      } catch (e) {}
-    }
-
-    if (bg === "glass") {
-      removeGradient(dock);
-      setPlateAlpha(dock, 1);
-      layer.setBackgroundColor_(null);
-    } else if (bg === "clear") {
-      removeGradient(dock);
-      setPlateAlpha(dock, 0);
-      layer.setBackgroundColor_(null);
-    } else if (bg === "color") {
-      removeGradient(dock);
-      setPlateAlpha(dock, 0);
-      const c = hexColor(pref("bgColor"), 0.85);
-      if (c) {
-        layer.setBackgroundColor_(c);
-        for (const p of plates) try { p.setBackgroundColor_(c); } catch (e) {}
-      }
-    } else if (bg === "gradient") {
-      setPlateAlpha(dock, 0);
-      layer.setBackgroundColor_(null);
-      paintGradient(dock);
-    } else if (bg === "image") {
-      // no image source is exposed by the prefs; fall back to the chosen colour so the control is not a no-op
-      removeGradient(dock);
-      setPlateAlpha(dock, 0);
-      const c = hexColor(pref("bgColor"), 0.85);
-      if (c) layer.setBackgroundColor_(c);
-    }
-
-    if (on && !!pref("blurOn") && bg !== "clear") {
-      setPlateAlpha(dock, bg === "glass" ? 1 : 0.55);
-    }
-
-    if (shadowOn) {
-      layer.setShadowOpacity_(0.35);
-      layer.setShadowRadius_(12);
-      layer.setShadowOffset_([0, 4]);
-      try {
-        const sr = radius > 0 ? radius : Math.max(12, Math.min(bw, bh) * 0.28);
-        const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(b, sr);
-        if (path) layer.setShadowPath_(path.CGPath());
-      } catch (e) {}
-      if (radius > 0) layer.setMasksToBounds_(false);
-    } else {
-      if (Number(layer.shadowOpacity()) > 0.001) layer.setShadowOpacity_(0);
-      try { if (layer.shadowPath()) layer.setShadowPath_(null); } catch (e) {}
-    }
-  } catch (e) { log("ArcDock: look", e); }
-}
-
-function clearDock(dock) { try { dock.layer().removeAnimationForKey_(KEY); } catch (e) {} }
-
-function addDock(dock, motion, duration, amplitude) {
-  try {
-    const layer = dock.layer();
-    if (layer.animationForKey_(KEY)) return;                         // already moving
-    try { layer.removeAnimationForKey_("alaaya.dockmotion"); } catch (e) {}
-    let keyPath = "transform.translation.y", from = 0, to = -amplitude;
-    if (motion === "pulse") { keyPath = "transform.scale"; from = 1.0; to = 1.0 + amplitude / 100.0; }
-    else if (motion === "wobble") { keyPath = "transform.rotation.z"; from = -amplitude / 100.0; to = amplitude / 100.0; }
-    else if (motion === "arc") { keyPath = "transform.rotation.x"; from = -amplitude / 100.0; to = amplitude / 100.0; }
-    else if (motion === "slide") { keyPath = "transform.translation.x"; from = -amplitude; to = amplitude; }
+[... earlier output omitted: 204 lines, 7928 characters dropped from the start ...]
     else if (motion === "bounce") { keyPath = "transform.translation.y"; from = 0; to = -amplitude; }
     else if (motion === "equalizer") { keyPath = "transform.scale.y"; from = 1.0; to = 1.0 + amplitude / 100.0; }
     else if (motion === "parallax") { keyPath = "transform.translation.x"; from = -amplitude; to = amplitude; }
@@ -245,12 +42,7 @@ let fxBatLevel = -1, fxBatCharging = false, fxBatNext = 0, fxBatMon = false;
 let fxGravApplied = [];   // { view, effect }
 let fxCarLists = [];      // SBIconListView with 3D perspective sublayerTransform
 let fxCarIcons = [];      // SBIconView with 3D layer transform
-let fxCarOffset = 0, fxCarCount = 0, fxCarLastTap = 0, fxCarAnimate = false;
-let fxCarSlots = [];      // { view, rel, tx } for current carousel ring
-let fxCarHooked = false, fxCarTapSuppressed = false;
 let fxPartHooked = false, fxPartOn = false, fxLastBurst = 0;
-let adRefitPending = false, adInRelayout = false, adReturnHooked = false;
-const KEY_CAR = "alaaya.arcdock.car";
 
 function fxCG(c) { try { return c.CGColor(); } catch (e) { return c; } }
 function fxRGBA(r, g, b, a) {
@@ -604,7 +396,7 @@ function fxSyncParticles(live) {
   } catch (e) { log("ArcDock: sparks hook", e); }
 }
 
-// 6) 3D carousel cleanup + tap-to-rotate + auto-spin helpers
+// 6) 3D carousel cleanup helper (3D transforms themselves are applied inside adFit when fxCarousel is ON)
 function fxCleanupCarousel(activeLists, activeIcons) {
   const keepL = [];
   for (const list of fxCarLists) {
@@ -615,122 +407,9 @@ function fxCleanupCarousel(activeLists, activeIcons) {
   const keepI = [];
   for (const view of fxCarIcons) {
     if (activeIcons.some(x => { try { return x.isEqual_(view); } catch (e) { return false; } })) { keepI.push(view); continue; }
-    try {
-      const vl = view.layer();
-      vl.removeAnimationForKey_(KEY_CAR);
-      vl.setTransform_(AD_ID3D);
-      vl.setZPosition_(0);
-    } catch (e) {}
+    try { view.layer().setTransform_(AD_ID3D); } catch (e) {}
   }
   fxCarIcons = keepI;
-  if (!keepI.length) fxCarSlots = [];
-}
-
-function fxCarouselStep(dir) {
-  const n = fxCarCount || fxCarSlots.length;
-  if (!(n > 1)) return;
-  fxCarOffset = ((fxCarOffset + dir) % n + n) % n;
-  fxCarAnimate = true;
-  adUpdate();
-  fxCarAnimate = false;
-}
-
-function fxHandleCarouselTap(iconView) {
-  if (!(adSwitchOn && !!pref("enabled") && !!pref("fxCarousel"))) return false;
-  if (!iconView || !fxCarSlots.length) return false;
-  const slot = fxCarSlots.find(e => { try { return e.view.isEqual_(iconView); } catch (err) { return false; } });
-  if (!slot) return false;
-  // Front 3 icons (rel in {-1, 0, +1}) open the app normally; side/edge icons (|rel| >= 2) rotate the ring
-  if (Math.abs(slot.rel) < 2) return false;
-  const now = Date.now();
-  if (now - fxCarLastTap < 250) return true;
-  fxCarLastTap = now;
-  fxCarouselStep(slot.rel > 0 ? 1 : -1);
-  return true;
-}
-
-function fxSyncCarouselHook(live) {
-  const want = live && !!pref("fxCarousel");
-  if (!want || fxCarHooked) return;
-  fxCarHooked = true;
-  let hooked = false;
-  for (const cname of ["SBHIconManager", "SBIconController"]) {
-    try {
-      if (hook(cname, "iconTapped:", (self, orig, iconView) => {
-        if (fxHandleCarouselTap(iconView)) return;
-        return orig();
-      })) {
-        hooked = true;
-        fxCarTapSuppressed = true;
-        log("ArcDock: carousel tap hook on", cname);
-        break;
-      }
-    } catch (e) {}
-  }
-  if (!hooked) {
-    // Fallback if iconTapped: is not present: rotate on touch-down of side icons (caveat: full tap may also launch)
-    try {
-      if (hook("SBIconView", "setHighlighted:", (self, orig, on) => {
-        const r = orig();
-        if (on) try { fxHandleCarouselTap(self); } catch (e) {}
-        return r;
-      })) log("ArcDock: carousel fallback hook on SBIconView setHighlighted:");
-    } catch (e) {}
-  }
-}
-
-// 1.13: event-driven fast re-apply when returning from an app to Home (<0.2s instead of waiting for 6s watchdog)
-function adActiveNow() { return active && adSwitchOn && !!pref("enabled"); }
-function adScheduleRefit(delaySec) {
-  if (adRefitPending || !adActiveNow()) return;
-  adRefitPending = true;
-  after(delaySec || 0.15, () => {
-    adRefitPending = false;
-    if (adActiveNow()) { try { adUpdate(); } catch (e) {} }
-  });
-}
-function adIconBusy(view) {
-  try { if (view.isHidden()) return true; } catch (e) {}
-  try { if (Number(view.alpha()) < 0.05) return true; } catch (e) {}
-  try {
-    const keys = view.layer().animationKeys();
-    if (keys && keys.length) {
-      for (const k of keys) { if (String(k) !== KEY_CAR) return true; }
-    }
-  } catch (e) {}
-  return false;
-}
-function adInstallReturnHooks() {
-  if (adReturnHooked) return;
-  adReturnHooked = true;
-  try {
-    hook("SBIconController", "viewDidAppear:", (self, orig, animated) => {
-      const r = orig();
-      if (adActiveNow()) adScheduleRefit(0.18);
-      return r;
-    });
-  } catch (e) {}
-  try {
-    hook("SBIconView", "setHidden:", (self, orig, hidden) => {
-      const r = orig();
-      if (!hidden && adActiveNow() && fxIsDockIcon(self)) adScheduleRefit(0.15);
-      return r;
-    });
-  } catch (e) {}
-  try {
-    hook("SBIconView", "setIconImageAlpha:", (self, orig, a) => {
-      const r = orig();
-      if (Number(a) > 0.9 && adActiveNow() && fxIsDockIcon(self)) adScheduleRefit(0.15);
-      return r;
-    });
-  } catch (e) {}
-  try {
-    hook("SBIconListView", "layoutIconsNow", (self, orig) => {
-      const r = orig();
-      if (!adInRelayout && adActiveNow() && adIsDock(self)) adScheduleRefit(0.12);
-      return r;
-    });
-  } catch (e) {}
 }
 
 let applied = "";
@@ -745,7 +424,6 @@ function apply() {
   applied = sig;
   const live = active && on;
   fxSyncParticles(live);
-  fxSyncCarouselHook(live);
   for (const dock of docks()) {
     applyLook(dock);
     fxApplyBreath(dock, live);
@@ -786,19 +464,12 @@ function applyDots() {
 }
 
 let active = true;
+let adUpdateDepth = 0, adReturnRunning = false;
 let labelHidden = false, dotsHidden = false;
 apply();
 onPrefs(() => { adDockNextScan = 0; adLookSig = []; apply(); });
 onSwitch(state => { active = state; adSwitchOn = state; adOn = state && !!pref('iconsOn'); applied = ""; adDockNextScan = 0; adNextScan = 0; adLookSig = []; apply(); });
-every(6, () => {
-  if (!active) return;
-  if (adSwitchOn && !!pref("enabled") && !!pref("fxCarousel") && !!pref("fxCarouselAuto") && fxCarCount > 1) {
-    fxCarOffset = (fxCarOffset + 1) % fxCarCount;
-    fxCarAnimate = true;
-  }
-  apply();
-  fxCarAnimate = false;
-});      // single lightweight watchdog (6s)
+every(6, () => { if (active) apply(); });      // single lightweight watchdog (6s)
 
 // ---- more than four icons in the dock (4..10) ----
 // The method DockPlus (Lober26) uses: the list's layout numbers (portrait/landscape, the active and the
@@ -831,8 +502,8 @@ function adRelayout(list, n) {
     const b = list.bounds(), w = b[2], h = b[3];
     if (w > 0 && h > 0) list.setVisibleColumnRange_visibleRowRange_([0, w >= h ? n : 1], [0, h > w ? n : 1]);
   }
-  adInRelayout = true;
-  try { list.setIconsNeedLayout(); list.layoutIconsNow(); } finally { adInRelayout = false; }
+  list.setIconsNeedLayout();
+  list.layoutIconsNow();
 }
 function adResize(state, target) {
   const list = state.list, model = list.model();
@@ -913,9 +584,52 @@ function adArrEq(a, b, eps) {
 function adPlace(view, s, rot, dx, dy) {
   const c = Math.cos(rot), sn = Math.sin(rot);
   const nt = [s * c, s * sn, -s * sn, s * c, dx, dy];
-  try { if (adArrEq(view.transform(), nt, 0.0005)) return; } catch (e) {}
-  if (adIconBusy(view)) { adScheduleRefit(0.22); return; }
+  adWriteIconTransform(view, nt, false);
+}
+function adValidTransform(t, n) {
+  return Array.isArray(t) && t.length === n && t.every(v => typeof v === "number" && Number.isFinite(v));
+}
+function ad3D(t) {
+  return [t[0], t[1], 0, 0,  t[2], t[3], 0, 0,  0, 0, 1, 0,  t[4], t[5], 0, 1];
+}
+function adWriteIconTransform(view, nt, animated) {
+  let current = null;
+  try { current = view.transform(); if (adArrEq(current, nt, 0.0005)) return false; } catch (e) {}
+  if (!animated) { view.setTransform_(nt); return true; }
+  if (!adValidTransform(current, 6)) return false;
+
+  // jinsb cannot pass JS functions as UIView animation blocks. Use a finite Core Animation spring.
+  let anim = null, layer = null;
+  try {
+    layer = view.layer();
+    let from = ad3D(current);
+    try {
+      const pl = layer.presentationLayer();
+      const pt = pl && pl.transform();
+      if (adValidTransform(pt, 16)) from = pt.slice();
+    } catch (e) {}
+    const SA = cls("CASpringAnimation"), NV = cls("NSValue");
+    if (SA && NV) {
+      const a = SA.animationWithKeyPath_("transform");
+      const f = NV.valueWithCATransform3D_(from), t = NV.valueWithCATransform3D_(ad3D(nt));
+      if (a && f && t) {
+        a.setFromValue_(f);
+        a.setToValue_(t);
+        a.setMass_(1.0);
+        a.setStiffness_(450.0);
+        a.setDamping_(2 * 0.85 * Math.sqrt(450.0));
+        a.setInitialVelocity_(0);
+        a.setDuration_(0.3);
+        anim = a;
+      }
+    }
+  } catch (e) { anim = null; }
   view.setTransform_(nt);
+  if (anim) {
+    try { layer.addAnimation_forKey_(anim, "alaaya.arcdock.return"); }
+    catch (e) { log("ArcDock: return animation", e); }
+  }
+  return true;
 }
 // 1.8: overall icon size + row spacing, folded into the single absolute transform adFit sets.
 // Both are read only while ArcDock is enabled; at their defaults (1.0 / 0) nothing changes vs 1.7.
@@ -986,43 +700,15 @@ function adFit(list, n, next, carLists, carIcons) {
       if (vertical) dy += shift; else dx += shift;
     }
     if (carousel) {
-      fxCarCount = count;
-      const off = ((fxCarOffset % count) + count) % count;
-      const slot = ((it.idx - off) % count + count) % count;
-      const rel = slot <= count / 2 ? slot : slot - count;
-      const phi = (rel / count) * Math.PI * 2;
-      const cP = Math.cos(phi), sP = Math.sin(phi);
-      const ringR = Math.max(70, (vertical ? h : w) * 0.42);
-      const centerAxis = (vertical ? h : w) / 2;
-      const vc = it.view.center();
-      const ringAxis = centerAxis + sP * ringR;
-      const tx = vertical ? dx : (ringAxis - vc[0]);
-      const ty = vertical ? (ringAxis - vc[1]) : (dy - cP * 8 + 4);
-      const tz = (cP - 1) * 85;
-      const sc = s * (0.58 + 0.42 * ((cP + 1) / 2));
-      const rotY = sP * 0.85, cY = Math.cos(rotY), sY = Math.sin(rotY);
-      const m3d = [sc * cY, 0, -sc * sY, 0, 0, sc, 0, 0, sY, 0, cY, 0, tx, ty, tz, 1];
-      const zPos = cP * 50;
+      const u = mid ? (it.idx - mid) / mid : 0;
+      const th = u * Math.PI * 0.38, cT = Math.cos(th), sT = Math.sin(th);
+      const sc = s * (0.74 + 0.26 * cT);
+      const tz = -60 * (1 - cT);
+      const tx = dx - u * 6 * (1 - cT);
+      const ty = dy - 10 * cT + 4;
+      const m3d = [sc * cT, 0, -sc * sT, 0, 0, sc, 0, 0, sT, 0, cT, 0, tx, ty, tz, 1];
       const vl = it.view.layer();
-      const prevSlot = fxCarSlots.find(e => { try { return e.view.isEqual_(it.view); } catch (err) { return false; } });
-      const oldTx = prevSlot ? prevSlot.tx : tx;
-      if (!adArrEq(vl.transform(), m3d, 0.0005)) {
-        if (adIconBusy(it.view)) { adScheduleRefit(0.22); }
-        else {
-          if (fxCarAnimate && Math.abs(oldTx - tx) > 1) {
-            try {
-              const ax = cls("CABasicAnimation").animationWithKeyPath_(vertical ? "transform.translation.y" : "transform.translation.x");
-              ax.setFromValue_(oldTx); ax.setToValue_(vertical ? ty : tx); ax.setDuration_(0.32);
-              ax.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeInEaseOut"));
-              vl.addAnimation_forKey_(ax, KEY_CAR);
-            } catch (e) {}
-          }
-          vl.setTransform_(m3d);
-          try { vl.setZPosition_(zPos); } catch (e) {}
-        }
-      }
-      if (prevSlot) { prevSlot.rel = rel; prevSlot.tx = vertical ? ty : tx; }
-      else fxCarSlots.push({ view: it.view, rel, tx: vertical ? ty : tx });
+      if (!adArrEq(vl.transform(), m3d, 0.0005)) vl.setTransform_(m3d);
       if (carIcons) carIcons.push(it.view);
       if (!fxCarIcons.some(x => { try { return x.isEqual_(it.view); } catch (e) { return false; } })) fxCarIcons.push(it.view);
       next.push({ view: it.view, t: null, is3d: true });
@@ -1107,6 +793,33 @@ function adRestoreStyle(e) {
   try { if (Math.abs(Number(e.view.alpha()) - e.alpha) > 0.005) e.view.setAlpha_(e.alpha); } catch (err) {}
 }
 
+function adWriteIconStyle(img, e, shape, fade, wantMask, wantFade) {
+    const l = img.layer();
+    if (wantMask) {
+      const b = img.bounds(), side = Math.min(Number(b[2]) || 0, Number(b[3]) || 0);
+      if (side > 1) {
+        const r = shape === "circle" ? side / 2 : shape === "rounded" ? side * 0.26 : 0;
+        // the system squircle is a mask on the image layer; drop it so our clip is the one that shows
+        try { if (l.mask()) l.setMask_(null); } catch (err) {}
+        if (Math.abs(Number(l.cornerRadius()) - r) > 0.01) l.setCornerRadius_(r);
+        if (!l.masksToBounds()) l.setMasksToBounds_(true);
+        if (e.curve) try { if (String(l.cornerCurve()) !== "circular") l.setCornerCurve_("circular"); } catch (err) {}
+        try {
+          const sc = (typeof device === "object" && device && Number(device.scale)) || 3;
+          if (!l.shouldRasterize()) l.setShouldRasterize_(true);
+          if (Math.abs(Number(l.rasterizationScale()) - sc) > 0.01) l.setRasterizationScale_(sc);
+        } catch (err) {}
+      }
+    } else {
+      if (Math.abs(Number(l.cornerRadius()) - e.radius) > 0.01) l.setCornerRadius_(e.radius);
+      if (!!l.masksToBounds() !== e.masks) l.setMasksToBounds_(e.masks);
+      if (e.curve) try { if (String(l.cornerCurve()) !== e.curve) l.setCornerCurve_(e.curve); } catch (err) {}
+      try { const m = l.mask(); if ((m ? true : false) !== (e.mask ? true : false)) l.setMask_(e.mask); } catch (err) {}
+      try { if (!!l.shouldRasterize() !== e.rast) l.setShouldRasterize_(e.rast); if (Math.abs(Number(l.rasterizationScale()) - e.rScale) > 0.01) l.setRasterizationScale_(e.rScale); } catch (err) {}
+    }
+    const a = wantFade ? fade : e.alpha;
+    if (Math.abs(Number(img.alpha()) - a) > 0.005) img.setAlpha_(a);
+}
 function adApplyIconStyle() {
   const live = adSwitchOn && !!pref("enabled");
   let shape = live ? adIconMaskPref() : "none";
@@ -1126,31 +839,7 @@ function adApplyIconStyle() {
       try {
         const e = adRememberStyle(img);
         styled.push(e);
-        const l = img.layer();
-        if (wantMask) {
-          const b = img.bounds(), side = Math.min(Number(b[2]) || 0, Number(b[3]) || 0);
-          if (side > 1) {
-            const r = shape === "circle" ? side / 2 : shape === "rounded" ? side * 0.26 : 0;
-            // the system squircle is a mask on the image layer; drop it so our clip is the one that shows
-            try { if (l.mask()) l.setMask_(null); } catch (err) {}
-            if (Math.abs(Number(l.cornerRadius()) - r) > 0.01) l.setCornerRadius_(r);
-            if (!l.masksToBounds()) l.setMasksToBounds_(true);
-            if (e.curve) try { if (String(l.cornerCurve()) !== "circular") l.setCornerCurve_("circular"); } catch (err) {}
-            try {
-              const sc = (typeof device === "object" && device && Number(device.scale)) || 3;
-              if (!l.shouldRasterize()) l.setShouldRasterize_(true);
-              if (Math.abs(Number(l.rasterizationScale()) - sc) > 0.01) l.setRasterizationScale_(sc);
-            } catch (err) {}
-          }
-        } else {
-          if (Math.abs(Number(l.cornerRadius()) - e.radius) > 0.01) l.setCornerRadius_(e.radius);
-          if (!!l.masksToBounds() !== e.masks) l.setMasksToBounds_(e.masks);
-          if (e.curve) try { if (String(l.cornerCurve()) !== e.curve) l.setCornerCurve_(e.curve); } catch (err) {}
-          try { const m = l.mask(); if ((m ? true : false) !== (e.mask ? true : false)) l.setMask_(e.mask); } catch (err) {}
-          try { if (!!l.shouldRasterize() !== e.rast) l.setShouldRasterize_(e.rast); if (Math.abs(Number(l.rasterizationScale()) - e.rScale) > 0.01) l.setRasterizationScale_(e.rScale); } catch (err) {}
-        }
-        const a = wantFade ? fade : e.alpha;
-        if (Math.abs(Number(img.alpha()) - a) > 0.005) img.setAlpha_(a);
+        adWriteIconStyle(img, e, shape, fade, wantMask, wantFade);
       } catch (err) { log("ArcDock: icon style", err); }
     }
   }
@@ -1164,6 +853,13 @@ function adApplyIconStyle() {
 }
 
 function adUpdate() {
+  // Do not let a nested normal update overlap a return correction.
+  if (adReturnRunning) return;
+  adUpdateDepth++;
+  try { return adUpdateLayout(); }
+  finally { adUpdateDepth--; }
+}
+function adUpdateLayout() {
   const now = Date.now(), next = [], carLists = [], carIcons = [];
   const enabled = adSwitchOn && !!pref('enabled');
   if ((adOn || enabled) && now >= adNextScan) { adStates = adScan(); adNextScan = now + 30000; }
@@ -1209,6 +905,96 @@ function adCopy(source, orig) {
 try { hook('SBIconListModel', 'copyWithZone:', adCopy); } catch (e) { log('ArcDock icons: hook ' + e); }
 function adConfigure() { adOn = adSwitchOn && !!pref('iconsOn') && !!pref('enabled'); adNextScan = 0; adUpdate(); }
 onPrefs(adConfigure);
-adInstallReturnHooks();
 adOn = adSwitchOn && !!pref('iconsOn') && !!pref('enabled');
 adUpdate();
+// ---- 1.15: one deferred, animated correction after returning home ----
+// No per-icon visibility/layout hooks, no retries and no periodic work.
+let adReturnPending = false, adReturnCompleted = false, adReturnGen = 0;
+let adReturnLastCompletion = 0;
+
+function adReturnActive() {
+  return active && adSwitchOn && !!pref("enabled") && !pref("fxCarousel");
+}
+function adReturnPass(completed) {
+  if (adReturnRunning || adUpdateDepth > 0) return;
+  adReturnRunning = true;
+  try {
+    if (!adReturnActive()) return;
+    const shape = adIconMaskPref();
+    const mask = shape === "circle" || shape === "rounded" || shape === "square";
+    const fade = Math.max(0.3, Math.min(1, adNum(pref("iconFade"), 1)));
+    const fadeOn = fade < 0.995;
+    const storedList = adScaled.slice();
+
+    for (const st of adStates) try {
+      const list = st.list;
+      if (!list.window() || !adIsDock(list)) continue;
+      for (const view of list.subviews() || []) try {
+        if (!view.isKindOfClass_("SBIconView")) continue;
+        const stored = storedList.find(e => e.view.isEqual_(view));
+        if (!stored || stored.is3d || !adValidTransform(stored.t, 6)) continue; // leave to the 6s watchdog
+        // ArcDock has no cached transform: adWriteIconTransform reads the live value on every pass.
+        adWriteIconTransform(view, stored.t.slice(), true);
+        if (adStyled.length) {
+          const img = adImageViewOf(view);
+          const e = img && adStyled.find(x => x.view.isEqual_(img));
+          if (e) adWriteIconStyle(img, e, mask ? shape : "none", fade, mask, fadeOn);
+        }
+      } catch (e) { log("ArcDock: return icon", e); }
+    } catch (e) { log("ArcDock: return dock", e); }
+    if (completed) adReturnLastCompletion = Date.now();
+  } finally {
+    adReturnRunning = false;
+  }
+}
+function adScheduleReturn(completed) {
+  if (adReturnRunning || !adReturnActive()) return;
+  if (!completed) {
+    if (adReturnPending && adReturnCompleted) return;
+    if (adReturnLastCompletion && Date.now() - adReturnLastCompletion < 600) return;
+  } else {
+    adReturnLastCompletion = 0;
+  }
+  // Trailing debounce, with completion taking priority over the appearance fallback.
+  const gen = ++adReturnGen;
+  adReturnPending = true;
+  adReturnCompleted = !!completed;
+  try {
+    after(completed ? 0.05 : 0.30, () => {
+      if (gen !== adReturnGen) return;
+      adReturnPending = false;
+      adReturnCompleted = false;
+      if (adUpdateDepth > 0) return;
+      try { adReturnPass(!!completed); } catch (e) { log("ArcDock: return", e); }
+    });
+  } catch (e) {
+    adReturnPending = false;
+    adReturnCompleted = false;
+    log("ArcDock: return schedule", e);
+  }
+}
+function adInstallReturnHooks() {
+  const add = (c, sel, completed) => {
+    try {
+      if (!cls(c)) return false;
+      return !!hook(c, sel, (self, orig) => {
+        const r = orig();
+        try { adScheduleReturn(completed); } catch (e) {}
+        return r;
+      });
+    } catch (e) { return false; }
+  };
+  // End of the full-screen app -> home icon zoom (iOS 26; installed only if present).
+  add("SBFullScreenToHomeIconZoomSwitcherModifier", "transitionDidEnd", true);
+  // Keep appearance fallbacks: this private class may change, and other return paths exist.
+  add("SBIconController", "viewDidAppear:", false);
+  add("SBHomeScreenViewController", "viewDidAppear:", false);
+}
+// after() drops callbacks while the tweak is switched off; clear the pending state.
+onSwitch(() => {
+  adReturnGen++;
+  adReturnPending = false;
+  adReturnCompleted = false;
+  adReturnLastCompletion = 0;
+});
+adInstallReturnHooks();
