@@ -1,10 +1,10 @@
 {
   "id": "com.alaaya.islandpets",
   "name": "IslandPets",
-  "version": "1.0",
+  "version": "1.1",
   "author": "Alaaaya",
   "section": "Dynamic Island",
-  "description": "Cute animated characters (cat, dog, rabbit, snake, ninja, plumber) that hang, walk, jump, sleep and play around the Dynamic Island, and optionally roam the home screen and hop on app icons. Core Animation driven, battery saver. · شخصيات متحركة لطيفة (قطة، كلب، أرنب، ثعبان، نينجا، سبّاك) تتعلق وتمشي وتقفز وتنام وتلعب حول جزيرة الديناميكية، واختياريًا تتجول في الشاشة الرئيسية وتقفز على أيقونات التطبيقات. حركة عبر Core Animation مع وضع توفير البطارية.",
+  "description": "Shimeji-style mascots: Mochi and the IslandPets animals fall, walk, climb the screen edges, hang from the ceiling and the Dynamic Island, sit, sleep and can be dragged and thrown. Load your own Shimeji-ee pack (img/shime1-46.png). · شخصيات بأسلوب الشيميجي: موتشي وحيوانات IslandPets بتقع وبتمشي وبتتسلق أطراف الشاشة وبتتعلق بالسقف وبالجزيرة وبتقعد وبتنام، وفيك تسحبها وترميها. وفيك تحمّل حزمة Shimeji-ee خاصة فيك.",
   "prefs": [
     {
       "key": "enabled",
@@ -16,8 +16,10 @@
       "key": "character",
       "title": "Character · الشخصية",
       "kind": "choice",
-      "default": "all · الكل",
+      "default": "mochi · موتشي",
       "options": [
+        "mochi · موتشي",
+        "pack · حزمة مخصصة",
         "all · الكل",
         "cat · قطة",
         "dog · كلب",
@@ -29,11 +31,11 @@
     },
     {
       "key": "count",
-      "title": "Characters on screen · عدد الشخصيات",
+      "title": "Max characters · أقصى عدد للشخصيات",
       "kind": "slider",
       "default": 1,
       "min": 1,
-      "max": 3,
+      "max": 5,
       "step": 1
     },
     {
@@ -55,6 +57,36 @@
       "step": 0.1
     },
     {
+      "key": "roam",
+      "title": "Roam whole screen · اللعب على كل الشاشة",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "multiply",
+      "title": "Multiply (clone now and then, up to max) · التكاثر (نسخة بين فترة وفترة حتى الحد الأقصى)",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "drag",
+      "title": "Drag and throw · السحب والرمي",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "packURL",
+      "title": "Pack URL (folder with img/shime1.png) · رابط الحزمة",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "packFolder",
+      "title": "Pack folder on device · مجلد الحزمة على الجهاز",
+      "kind": "text",
+      "default": ""
+    },
+    {
       "key": "onHome",
       "title": "Show on home screen · إظهار بالهوم",
       "kind": "switch",
@@ -64,17 +96,11 @@
       "key": "onLock",
       "title": "Show on lock screen · إظهار بشاشة القفل",
       "kind": "switch",
-      "default": true
-    },
-    {
-      "key": "onApps",
-      "title": "Show over apps · إظهار فوق التطبيقات",
-      "kind": "switch",
       "default": false
     },
     {
-      "key": "roam",
-      "title": "Roam whole screen · اللعب على كل الشاشة",
+      "key": "debugSurfaces",
+      "title": "Show surfaces (debug) · إظهار الأسطح (للتجربة)",
       "kind": "switch",
       "default": false
     },
@@ -104,7 +130,7 @@
     },
     {
       "kind": "note",
-      "title": "Characters change what they do every few seconds. With “Roam whole screen” on, they can jump from the island onto home screen icons, hop between icons and walk along the dock before climbing back. Turn IslandPets off to remove them.\nالشخصيات تغيّر حركتها كل كم ثانية. لما يكون “اللعب على كل الشاشة” شغال، بتنط من الجزيرة على أيقونات الهوم وبتنطط بينها وبتمشي على الدوك قبل ما ترجع تطلع للجزيرة. طفي IslandPets لحتى يختفوا."
+      "title": "Custom pack: set Character to “pack”. Enter a Pack URL of the folder that contains img/shime1.png … shime46.png (and optionally conf/actions.xml), e.g. https://example.com/MyPack/ . It is downloaded once and cached. Or enter a Pack folder on the device, e.g. /var/mobile/Documents/IslandPets/MyPack . With “Roam whole screen” off, mascots stay around the Dynamic Island.\nالحزمة المخصصة: اختار الشخصية “حزمة مخصصة”. حط رابط المجلد اللي فيه img/shime1.png … shime46.png (واختياريًا conf/actions.xml)، مثلًا https://example.com/MyPack/ . بينزل مرة وحدة وبينحفظ. أو حط مسار مجلد على الجهاز، مثلًا /var/mobile/Documents/IslandPets/MyPack . إذا “اللعب على كل الشاشة” مطفي، الشخصيات بتضل حوالي الجزيرة."
     }
   ]
 }
