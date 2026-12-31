@@ -1,0 +1,38 @@
+{
+  "id": "com.alaaya.hidebar",
+  "name": "HideBar",
+  "version": "1.0",
+  "author": "Alaaaya",
+  "section": "Lock Screen",
+  "description": "Hides the bottom home indicator (grabber pill) on the lock screen, and optionally on the home screen or in apps. Only the bar is made invisible; swipe up to unlock or go home keeps working. Event-driven, no polling, restored when turned off.",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Turn on · تشغيل",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "onLock",
+      "title": "Hide on lock screen · إخفاء بشاشة القفل",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "onHome",
+      "title": "Hide on home screen · إخفاء بالهوم",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "onApps",
+      "title": "Hide in apps · إخفاء جوّا التطبيقات",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Hides only the visible bar, never the swipe gesture, so swiping up still unlocks and goes home. Control Center, App Library and the App Switcher keep their bar. Turning HideBar off brings the bar back.\nيخفي الشريط الظاهر فقط بدون تعطيل السحبة، فالسحب لفوق يبقى يفتح القفل ويرجع للهوم. شريط مركز التحكم ومكتبة التطبيقات ومبدّل التطبيقات يبقى ظاهر. إيقاف HideBar يرجّع الشريط."
+    }
+  ]
+}
