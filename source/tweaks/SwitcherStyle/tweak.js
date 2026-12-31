@@ -1,7 +1,7 @@
-// SwitcherStyle 1.1 - ten looks for the App Switcher cards (from the SwitcherStyle preview pack):
+// SwitcherStyle 1.2 - ten looks for the App Switcher cards (from the SwitcherStyle preview pack):
 // card radius, corner curve, surface colour, accent rim, shadow and backdrop tint.
-// 1.1: only scalar / object properties (no CGPoint/CGSize/CGAffineTransform arguments and no
-// KVC with a number on a string key) — those crashed SpringBoard when the tweak was injected.
+// 1.2: logs which switcher views are found (and whether the script runs at all), rounds the
+// page view AND any clipped subview whose layer is already rounded, and keeps every call guarded.
 
 const SS_ID = "alaaya.switcherstyle";
 const SS_STYLES = {
@@ -45,30 +45,55 @@ function ssColor(hex, alpha) {
 }
 
 // Card views of the switcher (each one is a UIView).
-const SS_PAGE_CLASSES = ["SBAppSwitcherPageView", "SBDeckSwitcherPageView", "SBAppSwitcherPageContentView"];
+const SS_PAGE_CLASSES = ["SBAppSwitcherPageView", "SBDeckSwitcherPageView", "SBAppSwitcherPageContentView", "SBFluidSwitcherItemContainer"];
+let ssLastFound = "";
+let ssErrors = 0;
+
 function ssCards() {
   const out = [];
+  const counts = [];
   for (const n of SS_PAGE_CLASSES) {
-    try {
-      const vs = views(n);
-      for (const v of vs) {
-        let dup = false;
-        try { for (const k of out) if (v.isEqual_(k)) { dup = true; break; } } catch (e) {}
-        if (!dup) out.push(v);
-      }
-    } catch (e) {}
+    let vs = [];
+    try { vs = views(n) || []; } catch (e) { vs = []; }
+    if (vs.length) counts.push(n + "=" + vs.length);
+    for (const v of vs) {
+      let dup = false;
+      try { for (const k of out) if (v.isEqual_(k)) { dup = true; break; } } catch (e) {}
+      if (!dup) out.push(v);
+    }
   }
+  const line = counts.join(" ") || "none";
+  if (line !== ssLastFound) { ssLastFound = line; log("SwitcherStyle: views " + line); }
   return out;
+}
+
+// The clipped container views of a card keep their own cornerRadius (continuous corners).
+// Round those too, so the card visibly takes the style's radius.
+function ssRoundClipped(card, radius) {
+  let subs = [];
+  try { subs = card.subviews() || []; } catch (e) { return; }
+  let n = 0;
+  for (const s of subs) {
+    let l = null; try { l = s.layer(); } catch (e) { l = null; }
+    if (!l) continue;
+    let cr = 0; try { cr = Number(l.cornerRadius()); } catch (e) { cr = 0; }
+    if (cr > 0.5) {
+      try { l.setCornerRadius_(radius); l.setMasksToBounds_(true); l.setCornerCurve_("continuous"); n++; } catch (e) {}
+    }
+  }
+  return n;
 }
 
 function ssStyleCard(card, st, radius, accent, shadow, rim) {
   let layer = null;
   try { layer = card.layer(); } catch (e) { layer = null; }
   if (!layer) return;
+  let clipped = 0;
   try { if (Math.abs(Number(layer.cornerRadius()) - radius) > 0.01) layer.setCornerRadius_(radius); } catch (e) {}
   try { layer.setCornerCurve_("continuous"); } catch (e) {}
   try { layer.setMasksToBounds_(true); } catch (e) {}
   try { card.setClipsToBounds_(true); } catch (e) {}
+  try { clipped = ssRoundClipped(card, radius); } catch (e) {}
   const surface = ssColor(st.surface, 1);
   if (surface) { try { layer.setBackgroundColor_(surface); } catch (e) {} }
   const ac = ssColor(st.accent, 0.85);
@@ -80,6 +105,7 @@ function ssStyleCard(card, st, radius, accent, shadow, rim) {
     if (shadow) { layer.setShadowColor_(ssColor("000000", 1)); layer.setShadowOpacity_(0.28); layer.setShadowRadius_(18); }
     else layer.setShadowOpacity_(0);
   } catch (e) {}
+  try { log("SwitcherStyle: card " + String(card.description()).slice(0, 60) + " r=" + radius + " clipped=" + clipped); } catch (e) {}
 }
 
 function ssApply() {
@@ -120,7 +146,7 @@ function ssRefresh() {
   ssBusy = false;
 }
 
-// Hook the switcher controller only (no layoutSubviews hook: it ran too often).
+// Hook the switcher controller (only viewDidAppear: — layoutSubviews ran too often).
 try {
   if (cls("SBFluidSwitcherViewController")) {
     hook("SBFluidSwitcherViewController", "viewDidAppear:", (self, orig, ...a) => {
@@ -128,14 +154,15 @@ try {
       try { if (typeof after === "function") after(0.05, ssRefresh); else ssRefresh(); } catch (e) {}
       return r;
     });
-  }
+    log("SwitcherStyle: hooked SBFluidSwitcherViewController viewDidAppear:");
+  } else { log("SwitcherStyle: no class SBFluidSwitcherViewController"); }
 } catch (e) { log("SwitcherStyle: hook", e); }
 
 try {
-  const ssStop = every(2.0, ssRefresh);
+  const ssStop = every(1.5, ssRefresh);
   onPrefs(() => { ssRefresh(); });
   onSwitch(() => { ssRefresh(); });
 } catch (e) { log("SwitcherStyle: timers", e); }
 
 ssRefresh();
-log("SwitcherStyle: on", ssStyle().id, "cards", ssCards().length);
+log("SwitcherStyle: on v1.2 style=" + ssStyle().id + " enabled=" + ssOn() + " cards=" + ssCards().length);
