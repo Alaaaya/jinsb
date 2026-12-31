@@ -1,7 +1,7 @@
 {
   "id": "com.alaaya.arcdock",
   "name": "ArcDock",
-  "version": "1.7",
+  "version": "1.8",
   "author": "Alaaaya",
   "section": "Dock",
   "description": "Crash-safe slim build: the stable ArcDock 1.4 dock. More than four apps in the dock, up to ten, in several shapes and looks, with swipe and motion.",
@@ -60,6 +60,24 @@
       "min": 1.0,
       "max": 1.4,
       "step": 0.05
+    },
+    {
+      "key": "allIconScale",
+      "title": "All icon size",
+      "kind": "slider",
+      "default": 1.0,
+      "min": 0.6,
+      "max": 1.4,
+      "step": 0.05
+    },
+    {
+      "key": "iconSpacing",
+      "title": "Icon spacing (pt)",
+      "kind": "slider",
+      "default": 0,
+      "min": -6,
+      "max": 16,
+      "step": 1
     },
     {
       "key": "backgroundMode",

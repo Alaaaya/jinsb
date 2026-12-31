@@ -348,6 +348,12 @@ function adPlace(view, s, rot, dx, dy) {
   const c = Math.cos(rot), sn = Math.sin(rot);
   view.setTransform_([s * c, s * sn, -s * sn, s * c, dx, dy]);
 }
+// 1.8: overall icon size + row spacing, folded into the single absolute transform adFit sets.
+// Both are read only while ArcDock is enabled; at their defaults (1.0 / 0) nothing changes vs 1.7.
+function adNum(v, d) {
+  const x = Number(v);
+  return Number.isFinite(x) ? x : d;
+}
 function adFit(list, n, next) {
   const b = list.bounds(), w = b[2], h = b[3], vertical = h > w;
   if (!(w > 0 && h > 0)) return;
@@ -360,20 +366,51 @@ function adFit(list, n, next) {
   const cap = Math.max(1, Math.min(1.2, Number(pref('iconScale')) || 1));
   const shape = String(pref('shape') || 'bar');
   const deg = Number(pref('arcDeg')) || 6;
+  const enabled = !!pref('enabled');
+  const allMul = enabled ? Math.max(0.6, Math.min(1.4, adNum(pref('allIconScale'), 1))) : 1;
+  let gap = enabled ? Math.max(-6, Math.min(16, adNum(pref('iconSpacing'), 0))) : 0;
   const order = icons.slice().sort((x, y) => x.center()[vertical ? 1 : 0] - y.center()[vertical ? 1 : 0]);
-  order.forEach((view, idx) => {
+  const count = order.length, mid = (count - 1) / 2;
+  // pass 1: the 1.7 scale of every icon, times allIconScale; remember which views we may write
+  const items = order.map((view, idx) => {
     const vb = view.bounds(), vw = vb[2], vh = vb[3];
-    const sp = shapeAt(shape, deg, idx, order.length);
+    const sp = shapeAt(shape, deg, idx, count);
     const s = Math.min(cap, (pitch - 4) / (vertical ? vh : vw), Math.min(w, h) / (vertical ? vw : vh)) * sp[3];
-    if (!(s > 0)) return;
     const old = adScaled.find(e => e.view.isEqual_(view));
     const t = view.transform();
     const same = (arr) => t.length === 6 && arr && t.every((v, k) => Math.abs(v - arr[k]) < 0.0001);
-    if (!adTransformMatches(t, 1) && !(old && same(old.t))) return;
+    const writable = !(!adTransformMatches(t, 1) && !(old && same(old.t)));
+    // size of the icon along the row after rotation
     const c = Math.cos(sp[0]), sn = Math.sin(sp[0]);
-    const nt = [s * c, s * sn, -s * sn, s * c, sp[1], sp[2]];
-    adPlace(view, s, sp[0], sp[1], sp[2]);
-    next.push({ view, t: nt });
+    const along = vertical ? Math.abs(sn) * vw + Math.abs(c) * vh : Math.abs(c) * vw + Math.abs(sn) * vh;
+    return { view, idx, sp, s, writable, along };
+  });
+  // No-overlap clamp, only when a new control is off its default. Neighbouring centres end up
+  // pitch + gap apart (shape offsets ignored, so conservative): keep the widest icon along the
+  // row <= pitch + gap - 1. A negative gap is limited first; a bigger allIconScale is then
+  // limited to the room left, but never below the 1.7 size.
+  let mul = allMul;
+  if (allMul !== 1 || gap !== 0) {
+    const base = Math.max.apply(null, items.map(it => (it.s > 0 ? it.s * it.along : 0)));
+    if (gap < 0 && base > 0) gap = Math.max(gap, Math.min(0, base * Math.min(allMul, 1) + 1 - pitch));
+    if (allMul > 1 && base > 0) {
+      const room = pitch + gap - 1;
+      if (base * allMul > room) mul = Math.max(1, Math.min(allMul, room / base));
+    }
+  }
+  items.forEach(it => {
+    if (!(it.s > 0) || !it.writable) return;
+    const s = it.s * mul;
+    const sp = it.sp;
+    let dx = sp[1], dy = sp[2];
+    if (gap !== 0) {
+      const shift = (it.idx - mid) * gap;
+      if (vertical) dy += shift; else dx += shift;
+    }
+    const c = Math.cos(sp[0]), sn = Math.sin(sp[0]);
+    const nt = [s * c, s * sn, -s * sn, s * c, dx, dy];
+    adPlace(it.view, s, sp[0], dx, dy);
+    next.push({ view: it.view, t: nt });
   });
 }
 function adScan() {
