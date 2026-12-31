@@ -1,20 +1,21 @@
-// SwitcherStyle 1.2 - ten looks for the App Switcher cards (from the SwitcherStyle preview pack):
+// SwitcherStyle 1.3 - ten looks for the App Switcher cards (from the SwitcherStyle preview pack):
 // card radius, corner curve, surface colour, accent rim, shadow and backdrop tint.
-// 1.2: logs which switcher views are found (and whether the script runs at all), rounds the
-// page view AND any clipped subview whose layer is already rounded, and keeps every call guarded.
+// 1.3: rounds every clipped view of a card (deep, not only the direct subviews), adds more
+// switcher classes, and logs what it actually changed so each of the ten styles shows a
+// different card: radius, rim and shadow.
 
 const SS_ID = "alaaya.switcherstyle";
 const SS_STYLES = {
-  atelier:  { radius: 22, surface: "FAF8F3", ink: "272922", accent: "6A7152", bg: "E7E2D8" },
-  noir:     { radius: 16, surface: "252B28", ink: "F0EADB", accent: "CEB77F", bg: "161918" },
-  glass:    { radius: 28, surface: "EFFAFFD0", ink: "213F49", accent: "356E80", bg: "CCE3EA" },
-  folio:    { radius: 3,  surface: "FFFCF4", ink: "2C2C27", accent: "AD482D", bg: "ECE9DF" },
-  orbit:    { radius: 32, surface: "394358", ink: "F2EAD9", accent: "E9BC7B", bg: "252C3A" },
-  bloom:    { radius: 42, surface: "FFF1E8", ink: "623F47", accent: "9D4C67", bg: "E9D7D2" },
-  terminal: { radius: 0,  surface: "1E3027", ink: "D8F0B7", accent: "B0D982", bg: "13221D" },
-  cobalt:   { radius: 8,  surface: "EFEFE7", ink: "172751", accent: "E3EF85", bg: "183DCC" },
-  clay:     { radius: 34, surface: "EDD5B8", ink: "5A4734", accent: "5A4734", bg: "B66F50" },
-  outline:  { radius: 14, surface: "F5F5ED", ink: "1A6264", accent: "1A6264", bg: "F5F5ED" },
+  atelier:  { radius: 22, surface: "FAF8F3", accent: "6A7152", bg: "E7E2D8", rim: 1.5, shadow: 0.30 },
+  noir:     { radius: 16, surface: "252B28", accent: "CEB77F", bg: "161918", rim: 1.0, shadow: 0.45 },
+  glass:    { radius: 28, surface: "EFFAFFD0", accent: "356E80", bg: "CCE3EA", rim: 1.25, shadow: 0.18 },
+  folio:    { radius: 3,  surface: "FFFCF4", accent: "AD482D", bg: "ECE9DF", rim: 2.0, shadow: 0.35 },
+  orbit:    { radius: 32, surface: "394358", accent: "E9BC7B", bg: "252C3A", rim: 1.25, shadow: 0.40 },
+  bloom:    { radius: 42, surface: "FFF1E8", accent: "9D4C67", bg: "E9D7D2", rim: 1.5, shadow: 0.25 },
+  terminal: { radius: 0,  surface: "1E3027", accent: "B0D982", bg: "13221D", rim: 2.0, shadow: 0.0 },
+  cobalt:   { radius: 8,  surface: "EFEFE7", accent: "E3EF85", bg: "183DCC", rim: 2.0, shadow: 0.30 },
+  clay:     { radius: 34, surface: "EDD5B8", accent: "5A4734", bg: "B66F50", rim: 1.0, shadow: 0.35 },
+  outline:  { radius: 14, surface: "F5F5ED", accent: "1A6264", bg: "F5F5ED", rim: 2.5, shadow: 0.0 },
 };
 
 function ssOn() {
@@ -34,6 +35,9 @@ function ssStyle() {
 function ssNum(key, dflt) {
   try { const v = Number(pref(key)); return Number.isFinite(v) && v > 0 ? v : dflt; } catch (e) { return dflt; }
 }
+function ssFlag(key, dflt) {
+  try { const v = pref(key); return v === undefined || v === null ? dflt : !!v; } catch (e) { return dflt; }
+}
 
 function ssColor(hex, alpha) {
   try {
@@ -45,9 +49,12 @@ function ssColor(hex, alpha) {
 }
 
 // Card views of the switcher (each one is a UIView).
-const SS_PAGE_CLASSES = ["SBAppSwitcherPageView", "SBDeckSwitcherPageView", "SBAppSwitcherPageContentView", "SBFluidSwitcherItemContainer"];
+const SS_PAGE_CLASSES = [
+  "SBAppSwitcherPageView", "SBDeckSwitcherPageView", "SBAppSwitcherPageContentView",
+  "SBFluidSwitcherItemContainer", "SBDisplayItemView", "SBAppSwitcherSnapshotView",
+  "SBAppSwitcherPageBackgroundView"
+];
 let ssLastFound = "";
-let ssErrors = 0;
 
 function ssCards() {
   const out = [];
@@ -67,19 +74,23 @@ function ssCards() {
   return out;
 }
 
-// The clipped container views of a card keep their own cornerRadius (continuous corners).
-// Round those too, so the card visibly takes the style's radius.
-function ssRoundClipped(card, radius) {
+// Walk down a card: every view that clips its contents (layer.cornerRadius > 0.5) is the
+// visible card edge in SpringBoard, and is deeper than the direct subview on iOS 27.
+function ssClippedDeep(root, radius, depth) {
+  if (depth > 5) return 0;
   let subs = [];
-  try { subs = card.subviews() || []; } catch (e) { return; }
+  try { subs = root.subviews() || []; } catch (e) { return 0; }
   let n = 0;
   for (const s of subs) {
     let l = null; try { l = s.layer(); } catch (e) { l = null; }
-    if (!l) continue;
-    let cr = 0; try { cr = Number(l.cornerRadius()); } catch (e) { cr = 0; }
-    if (cr > 0.5) {
-      try { l.setCornerRadius_(radius); l.setMasksToBounds_(true); l.setCornerCurve_("continuous"); n++; } catch (e) {}
+    if (l) {
+      let cr = 0; try { cr = Number(l.cornerRadius()); } catch (e) { cr = 0; }
+      let masked = false; try { masked = !!l.masksToBounds(); } catch (e) { masked = false; }
+      if (cr > 0.5 || masked) {
+        try { l.setCornerRadius_(radius); l.setMasksToBounds_(true); l.setCornerCurve_("continuous"); n++; } catch (e) {}
+      }
     }
+    n += ssClippedDeep(s, radius, depth + 1);
   }
   return n;
 }
@@ -93,19 +104,21 @@ function ssStyleCard(card, st, radius, accent, shadow, rim) {
   try { layer.setCornerCurve_("continuous"); } catch (e) {}
   try { layer.setMasksToBounds_(true); } catch (e) {}
   try { card.setClipsToBounds_(true); } catch (e) {}
-  try { clipped = ssRoundClipped(card, radius); } catch (e) {}
+  try { clipped = ssClippedDeep(card, radius, 0); } catch (e) { clipped = 0; }
   const surface = ssColor(st.surface, 1);
   if (surface) { try { layer.setBackgroundColor_(surface); } catch (e) {} }
-  const ac = ssColor(st.accent, 0.85);
-  if (ac) {
-    try { layer.setBorderColor_(ac); } catch (e) {}
-    try { layer.setBorderWidth_(rim ? 1.25 : 0); } catch (e) {}
+  if (accent) {
+    try { layer.setBorderColor_(accent); } catch (e) {}
+    try { layer.setBorderWidth_(rim ? st.rim : 0); } catch (e) {}
   }
   try {
-    if (shadow) { layer.setShadowColor_(ssColor("000000", 1)); layer.setShadowOpacity_(0.28); layer.setShadowRadius_(18); }
-    else layer.setShadowOpacity_(0);
+    if (shadow) {
+      layer.setShadowColor_(ssColor("000000", 1));
+      layer.setShadowOpacity_(st.shadow);
+      layer.setShadowRadius_(18);
+    } else layer.setShadowOpacity_(0);
   } catch (e) {}
-  try { log("SwitcherStyle: card " + String(card.description()).slice(0, 60) + " r=" + radius + " clipped=" + clipped); } catch (e) {}
+  try { log("SwitcherStyle: card r=" + radius + " clipped=" + clipped + " rim=" + (rim ? st.rim : 0)); } catch (e) {}
 }
 
 function ssApply() {
@@ -113,7 +126,8 @@ function ssApply() {
     const on = ssOn();
     const { s: st } = ssStyle();
     const radius = Math.round(st.radius * ssNum("radiusScale", 100) / 100);
-    const shadow = !!pref("shadow"), rim = !!pref("rim");
+    const shadow = ssFlag("shadow", !!st.shadow) && st.shadow > 0;
+    const rim = ssFlag("rim", !!st.rim);
     const cards = ssCards();
     if (!cards.length) return;
     if (!on) {
@@ -129,7 +143,7 @@ function ssApply() {
 // Tint the switcher's backdrop with the style's bg colour.
 function ssBackdrop(st) {
   try {
-    if (!(pref("tintOn") === undefined || pref("tintOn"))) return;
+    if (!ssFlag("tintOn", true)) return;
     const bg = ssColor(st.bg, 1);
     if (!bg) return;
     for (const v of views("SBFluidSwitcherViewController")) {
@@ -159,10 +173,10 @@ try {
 } catch (e) { log("SwitcherStyle: hook", e); }
 
 try {
-  const ssStop = every(1.5, ssRefresh);
+  every(1.5, ssRefresh);
   onPrefs(() => { ssRefresh(); });
   onSwitch(() => { ssRefresh(); });
 } catch (e) { log("SwitcherStyle: timers", e); }
 
 ssRefresh();
-log("SwitcherStyle: on v1.2 style=" + ssStyle().id + " enabled=" + ssOn() + " cards=" + ssCards().length);
+log("SwitcherStyle: on v1.3 style=" + ssStyle().id + " enabled=" + ssOn() + " cards=" + ssCards().length);
