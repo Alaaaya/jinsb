@@ -19,35 +19,140 @@ function hexColor(hex, alpha) {
   } catch (e) { return null; }
 }
 
+function descendants(view) {
+  const out = [];
+  const q = [view];
+  while (q.length && out.length < 80) {
+    const x = q.shift();
+    let subs = [];
+    try { subs = x.subviews() || []; } catch (e) { subs = []; }
+    for (const s of subs) { out.push(s); q.push(s); }
+  }
+  return out;
+}
+
+function isPlate(v) {
+  try {
+    const n = String(v.class());
+    if (/Icon/i.test(n)) return false;
+    return /Background|Material|VisualEffect|Platter|Backdrop/i.test(n);
+  } catch (e) { return false; }
+}
+
+function platesOf(dock) {
+  const out = [];
+  for (const v of descendants(dock)) if (isPlate(v)) out.push(v);
+  try {
+    for (const p of views("SBFloatingDockPlatterView")) {
+      if (!out.some(x => x.isEqual_(p))) out.push(p);
+    }
+  } catch (e) {}
+  return out;
+}
+
+const GRAD = "alaaya.arcdock.gradient";
+
+function removeGradient(dock) {
+  try {
+    const subs = dock.layer().sublayers() || [];
+    for (const s of subs) {
+      try { if (String(s.name()) === GRAD) s.removeFromSuperlayer(); } catch (e) {}
+    }
+  } catch (e) {}
+}
+
+function paintGradient(dock) {
+  removeGradient(dock);
+  try {
+    const g = cls("CAGradientLayer").layer();
+    g.setName_(GRAD);
+    const b = dock.bounds();
+    g.setFrame_(b);
+    const c1 = hexColor(pref("bgColor"), 0.85);
+    const c2 = hexColor(pref("bgColor2"), 0.85);
+    const cg = (c) => { try { return c.CGColor(); } catch (e) { return c; } };
+    if (c1 && c2) g.setColors_([cg(c1), cg(c2)]);
+    g.setStartPoint_([0, 0.5]);
+    g.setEndPoint_([1, 0.5]);
+    dock.layer().insertSublayer_atIndex_(g, 0);
+  } catch (e) { log("ArcDock: gradient", e); }
+}
+
+function setPlateAlpha(dock, alpha) {
+  for (const p of platesOf(dock)) {
+    try {
+      whenGone(p, "setAlpha:", 1);
+      if (Math.abs(Number(p.alpha()) - alpha) > 0.01) p.setAlpha_(alpha);
+    } catch (e) {}
+  }
+}
+
 function applyLook(dock) {
   try {
+    const on = !!pref("enabled");
     const layer = dock.layer();
-    const radius = Number(pref("cornerRadius")) || 0;
-    if (radius > 0) layer.setCornerRadius_(radius);
-    const bg = String(pref("backgroundMode"));
-    const clear = bg === "clear";
-    const cands = [dock];
-    try { for (const p of views("SBFloatingDockPlatterView")) cands.push(p); } catch (e) {}
-    for (const x of cands) {
+    const shape = String(pref("shape") || "bar");
+    let radius = Number(pref("cornerRadius")) || 0;
+    if (on && (shape === "pill" || shape === "shelf") && radius <= 0) {
+      const b = dock.bounds();
+      radius = Math.max(12, Math.min(b[2], b[3]) / 2);
+    }
+    if (!on) radius = 0;
+    layer.setCornerRadius_(radius);
+    if (radius > 0) layer.setMasksToBounds_(true);
+
+    const bg = on ? String(pref("backgroundMode") || "glass") : "glass";
+    const plates = platesOf(dock);
+
+    for (const x of [dock].concat(plates)) {
       try {
         if (!x.respondsToSelector_("sbh_hasGlass")) continue;
         whenGone(x, "sbh_applyDockGlass", 0);
-        if (clear && x.sbh_hasGlass()) x.sbh_removeGlass();
-        else if (!clear && !x.sbh_hasGlass()) x.sbh_applyDockGlass();
+        const wantClear = bg === "clear" || bg === "color" || bg === "gradient";
+        if (wantClear && x.sbh_hasGlass()) x.sbh_removeGlass();
+        else if (!wantClear && !x.sbh_hasGlass()) x.sbh_applyDockGlass();
       } catch (e) {}
     }
-    if (clear) layer.setBackgroundColor_(null);
-    else if (bg === "color" || bg === "gradient") {
-      const c = hexColor(pref("bgColor"), 0.85); if (c) layer.setBackgroundColor_(c);
+
+    if (bg === "glass") {
+      removeGradient(dock);
+      setPlateAlpha(dock, 1);
+      layer.setBackgroundColor_(null);
+    } else if (bg === "clear") {
+      removeGradient(dock);
+      setPlateAlpha(dock, 0);
+      layer.setBackgroundColor_(null);
+    } else if (bg === "color") {
+      removeGradient(dock);
+      setPlateAlpha(dock, 0);
+      const c = hexColor(pref("bgColor"), 0.85);
+      if (c) {
+        layer.setBackgroundColor_(c);
+        for (const p of plates) try { p.setBackgroundColor_(c); } catch (e) {}
+      }
+    } else if (bg === "gradient") {
+      setPlateAlpha(dock, 0);
+      layer.setBackgroundColor_(null);
+      paintGradient(dock);
+    } else if (bg === "image") {
+      // no image source is exposed by the prefs; fall back to the chosen colour so the control is not a no-op
+      removeGradient(dock);
+      setPlateAlpha(dock, 0);
+      const c = hexColor(pref("bgColor"), 0.85);
+      if (c) layer.setBackgroundColor_(c);
     }
-    if (!!pref("shadowOn")) {
+
+    if (on && !!pref("blurOn") && bg !== "clear") {
+      setPlateAlpha(dock, bg === "glass" ? 1 : 0.55);
+    }
+
+    if (on && !!pref("shadowOn")) {
       layer.setShadowOpacity_(0.35);
       layer.setShadowRadius_(12);
-      layer.setShadowOffset_(0);
-    }
-    const shape = String(pref("shape"));
-    if (shape === "pill" || shape === "shelf") {
-      try { layer.setMasksToBounds_(false); } catch (e) {}
+      layer.setShadowOffset_([0, 4]);
+      if (radius > 0) layer.setMasksToBounds_(false);
+    } else {
+      layer.setShadowOpacity_(0);
     }
   } catch (e) { log("ArcDock: look", e); }
 }
@@ -58,6 +163,7 @@ function addDock(dock, motion, duration, amplitude) {
   try {
     const layer = dock.layer();
     if (layer.animationForKey_(KEY)) return;                         // already moving
+    try { layer.removeAnimationForKey_("alaaya.dockmotion"); } catch (e) {}
     let keyPath = "transform.translation.y", from = 0, to = -amplitude;
     if (motion === "pulse") { keyPath = "transform.scale"; from = 1.0; to = 1.0 + amplitude / 100.0; }
     else if (motion === "wobble") { keyPath = "transform.rotation.z"; from = -amplitude / 100.0; to = amplitude / 100.0; }
@@ -66,11 +172,22 @@ function addDock(dock, motion, duration, amplitude) {
     else if (motion === "bounce") { keyPath = "transform.translation.y"; from = 0; to = -amplitude; }
     else if (motion === "equalizer") { keyPath = "transform.scale.y"; from = 1.0; to = 1.0 + amplitude / 100.0; }
     else if (motion === "parallax") { keyPath = "transform.translation.x"; from = -amplitude; to = amplitude; }
-    const anim = cls("CABasicAnimation").animationWithKeyPath_(keyPath);
-    anim.setDuration_(duration);
-    anim.setFromValue_(from);
-    anim.setToValue_(to);
-    anim.setAutoreverses_(true);
+    if (motion === "arc") {
+      try { layer.setSublayerTransform_([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / 600, 0, 0, 0, 1]); } catch (e) {}
+    }
+    let anim;
+    if (motion === "bounce") {
+      anim = cls("CAKeyframeAnimation").animationWithKeyPath_("transform.translation.y");
+      anim.setValues_([0, -amplitude, 0, -amplitude * 0.45, 0]);
+      anim.setDuration_(duration);
+    } else {
+      anim = cls("CABasicAnimation").animationWithKeyPath_(keyPath);
+      anim.setDuration_(motion === "parallax" ? duration * 1.6 : duration);
+      anim.setFromValue_(from);
+      anim.setToValue_(motion === "parallax" ? amplitude * 0.45 : to);
+      if (motion === "parallax") anim.setFromValue_(-amplitude * 0.45);
+      anim.setAutoreverses_(true);
+    }
     anim.setRepeatCount_(1e9);
     anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeInEaseOut"));
     layer.addAnimation_forKey_(anim, KEY);
@@ -96,14 +213,26 @@ function apply() {
   }
   applyLabels();
   applyDots();
-  try { if (adOn) adUpdate(); } catch (e) {}
+  try { if (adOn || !!pref("enabled")) adUpdate(); } catch (e) {}
 }
 
+function dockIcons() {
+  const out = [];
+  for (const dock of docks()) {
+    for (const v of descendants(dock)) {
+      try { if (v.isKindOfClass_("SBIconView")) out.push(v); } catch (e) {}
+    }
+  }
+  return out;
+}
 function applyLabels() {
   const hide = !!pref("enabled") && !!pref("hideLabels");
-  if (hide === labelHidden) return;
+  if (hide) {
+    for (const v of dockIcons()) try { v.setIconLabelAlpha_(0); } catch (e) {}
+  } else if (labelHidden) {
+    for (const v of dockIcons()) try { v.setIconLabelAlpha_(1); } catch (e) {}
+  }
   labelHidden = hide;
-  for (const v of views("SBIconView")) try { v.setIconLabelAlpha_(hide ? 0 : 1); } catch (e) {}
 }
 function applyDots() {
   const hide = !!pref("enabled") && !!pref("hidePageDots");
@@ -260,12 +389,13 @@ function adScan() {
 }
 function adUpdate() {
   const now = Date.now(), next = [];
-  if (adOn && now >= adNextScan) { adStates = adScan(); adNextScan = now + 30000; }
+  const enabled = !!pref('enabled');
+  if ((adOn || enabled) && now >= adNextScan) { adStates = adScan(); adNextScan = now + 30000; }
   const want = Math.min(AD_MAX, Math.max(4, Math.round(Number(pref('icons')) || 10)));
   for (const st of adStates) try {
     if (adOn && !st.list.window()) { adNextScan = 0; continue; }
     adResize(st, adOn ? want : 4);
-    if (adOn) adFit(st.list, want, next);
+    if (adOn || enabled) adFit(st.list, want, next);
   } catch (e) { log('ArcDock icons: ' + e); }
   for (const e of adScaled) try {
     const t = e.view.transform();
@@ -291,6 +421,6 @@ try { hook('SBIconListModel', 'copyWithZone:', adCopy); } catch (e) { log('ArcDo
 function adConfigure() { adOn = !!pref('iconsOn') && !!pref('enabled'); adNextScan = 0; adUpdate(); }
 onPrefs(adConfigure);
 onSwitch(on => { adOn = on && !!pref('iconsOn'); adNextScan = 0; adUpdate(); });
-every(3, () => { if (adOn) adUpdate(); });
+every(3, () => { if (adOn || !!pref('enabled')) adUpdate(); });
 adOn = !!pref('iconsOn') && !!pref('enabled');
 adUpdate();

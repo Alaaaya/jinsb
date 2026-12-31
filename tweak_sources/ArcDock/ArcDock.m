@@ -145,7 +145,12 @@ static dispatch_source_t adTimer;
 static void adApply(void) {
     id en = rl_pref(AD, "enabled");
     BOOL on = [en respondsToSelector:@selector(boolValue)] ? [en boolValue] : YES;   // no stored value: on
-    if (!on) { if (gPan.list) adSetOffset(gPan.list, gPan.offset); return; }
+    if (!on) {
+        if (gPan.list) adSetOffset(gPan.list, gPan.offset);
+        if (gPan.dock && gPan.dock.alpha < 0.99) gPan.dock.alpha = 1.0;
+        if (gPan.tap) { @try { [gPan.tap.view removeGestureRecognizer:gPan.tap]; } @catch (NSException *e) {} gPan.tap = nil; }
+        return;
+    }
     UIView *dock = adFindDock(), *list = adFindList(dock);
     if (!dock || !list) { rl_log(@"[ArcDock] no dock/list found (dock=%@)", dock ? NSStringFromClass(dock.class) : @"nil"); return; }
     // icon capacity is done in tweak.js (DockPlus method: layout numbers, grid size, visible ranges)
@@ -158,13 +163,20 @@ static void adApply(void) {
         gPan.pan.delegate = gPan;
         gPan.pan.maximumNumberOfTouches = 1;
         [dock addGestureRecognizer:gPan.pan];
-        if (rl_pref_bool(AD, "doubleTapHide")) {
-            gPan.tap = [[UITapGestureRecognizer alloc] initWithTarget:gPan action:@selector(tap:)];
-            gPan.tap.numberOfTapsRequired = 2;
-            gPan.tap.delegate = gPan;
-            [dock addGestureRecognizer:gPan.tap];
-        }
+        // double-tap is synced below, including when the pref is turned on later
         rl_log(@"[ArcDock] dock found: %@, list %@", NSStringFromClass(dock.class), NSStringFromClass(list.class));
+    }
+    BOOL wantTap = rl_pref_bool(AD, "doubleTapHide");
+    if (wantTap && !gPan.tap && gPan.dock) {
+        gPan.tap = [[UITapGestureRecognizer alloc] initWithTarget:gPan action:@selector(tap:)];
+        gPan.tap.numberOfTapsRequired = 2;
+        gPan.tap.delegate = gPan;
+        [gPan.dock addGestureRecognizer:gPan.tap];
+        rl_log(@"[ArcDock] double-tap hide attached");
+    } else if (!wantTap && gPan.tap) {
+        @try { [gPan.tap.view removeGestureRecognizer:gPan.tap]; } @catch (NSException *e) {}
+        gPan.tap = nil;
+        if (gPan.dock && gPan.dock.alpha < 0.99) gPan.dock.alpha = 1.0;
     }
 }
 
