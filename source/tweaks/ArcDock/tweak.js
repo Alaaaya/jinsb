@@ -1,4 +1,207 @@
-[... earlier output omitted: 204 lines, 7928 characters dropped from the start ...]
+// ArcDock - dock look + motion. Core Animation and CALayer properties on the dock view; nothing saved,
+// so a respring clears it. Shape/look values come from the prefs (package.json).
+const KEY = "alaaya.arcdock";
+
+// 1.10: "Icon shape" options are shown as bilingual text (the menu shows the stored option text itself),
+// so map them back to the keys below. Plain English values work too.
+const AD_ICON_MASKS = { "system · عادي": "none", "circle · دائري": "circle", "rounded · مربع مستدير": "rounded", "square · مربع": "square",
+  "circle": "circle", "rounded": "rounded", "square": "square" };
+function adIconMaskPref() {
+  const v = pref("iconMask");
+  if (v === undefined || v === null) return "none";
+  return AD_ICON_MASKS[String(v).trim()] || "none";
+}
+
+let adDockCache = [], adDockNextScan = 0;
+function docks(force) {
+  const now = Date.now();
+  if (!force && adDockCache.length && now < adDockNextScan) {
+    let ok = true;
+    for (const d of adDockCache) { try { if (!d.window()) { ok = false; break; } } catch (e) { ok = false; break; } }
+    if (ok) return adDockCache;
+  }
+  const out = [];
+  for (const name of ["SBDockView", "SBFloatingDockView"]) {
+    try { for (const v of views(name)) out.push(v); } catch (e) { log("ArcDock: views", name, e); }
+  }
+  adDockCache = out;
+  adDockNextScan = now + 30000;
+  return out;
+}
+
+function hexColor(hex, alpha) {
+  try {
+    const s = String(hex || "202020CC").replace("#", "");
+    const r = parseInt(s.substr(0, 2), 16) / 255, g = parseInt(s.substr(2, 2), 16) / 255, b = parseInt(s.substr(4, 2), 16) / 255;
+    const a = s.length >= 8 ? parseInt(s.substr(6, 2), 16) / 255 : alpha;
+    return cls("UIColor").colorWithRed_green_blue_alpha_(r, g, b, a);
+  } catch (e) { return null; }
+}
+
+function descendants(view) {
+  const out = [];
+  const q = [view];
+  while (q.length && out.length < 80) {
+    const x = q.shift();
+    let subs = [];
+    try { subs = x.subviews() || []; } catch (e) { subs = []; }
+    for (const s of subs) { out.push(s); q.push(s); }
+  }
+  return out;
+}
+
+function isPlate(v) {
+  try {
+    const n = String(v.class());
+    if (/Icon/i.test(n)) return false;
+    return /Background|Material|VisualEffect|Platter|Backdrop/i.test(n);
+  } catch (e) { return false; }
+}
+
+function platesOf(dock) {
+  const out = [];
+  for (const v of descendants(dock)) if (isPlate(v)) out.push(v);
+  try {
+    for (const p of views("SBFloatingDockPlatterView")) {
+      if (!out.some(x => x.isEqual_(p))) out.push(p);
+    }
+  } catch (e) {}
+  return out;
+}
+
+const GRAD = "alaaya.arcdock.gradient";
+
+function removeGradient(dock) {
+  try {
+    const subs = dock.layer().sublayers() || [];
+    for (const s of subs) {
+      try { if (String(s.name()) === GRAD) s.removeFromSuperlayer(); } catch (e) {}
+    }
+  } catch (e) {}
+}
+
+function paintGradient(dock) {
+  removeGradient(dock);
+  try {
+    const g = cls("CAGradientLayer").layer();
+    g.setName_(GRAD);
+    const b = dock.bounds();
+    g.setFrame_(b);
+    const c1 = hexColor(pref("bgColor"), 0.85);
+    const c2 = hexColor(pref("bgColor2"), 0.85);
+    const cg = (c) => { try { return c.CGColor(); } catch (e) { return c; } };
+    if (c1 && c2) g.setColors_([cg(c1), cg(c2)]);
+    g.setStartPoint_([0, 0.5]);
+    g.setEndPoint_([1, 0.5]);
+    dock.layer().insertSublayer_atIndex_(g, 0);
+  } catch (e) { log("ArcDock: gradient", e); }
+}
+
+function setPlateAlpha(dock, alpha) {
+  for (const p of platesOf(dock)) {
+    try {
+      whenGone(p, "setAlpha:", 1);
+      if (Math.abs(Number(p.alpha()) - alpha) > 0.01) p.setAlpha_(alpha);
+    } catch (e) {}
+  }
+}
+
+let adLookSig = [];
+function applyLook(dock) {
+  try {
+    const on = active && !!pref("enabled");
+    const shape = String(pref("shape") || "bar");
+    const bg = on ? String(pref("backgroundMode") || "glass") : "glass";
+    const bgC = String(pref("bgColor") || ""), bgC2 = String(pref("bgColor2") || "");
+    const blurOn = on && !!pref("blurOn"), shadowOn = on && !!pref("shadowOn");
+    const b = dock.bounds(), bw = Math.round(Number(b[2]) || 0), bh = Math.round(Number(b[3]) || 0);
+    let radius = Number(pref("cornerRadius")) || 0;
+    if (on && (shape === "pill" || shape === "shelf") && radius <= 0) {
+      radius = Math.max(12, Math.min(bw, bh) / 2);
+    }
+    if (!on) radius = 0;
+    const sig = (on ? 1 : 0) + "|" + shape + "|" + radius + "|" + bg + "|" + bgC + "|" + bgC2 + "|" + (blurOn ? 1 : 0) + "|" + (shadowOn ? 1 : 0) + "|" + bw + "|" + bh;
+    const prev = adLookSig.find(e => { try { return e.dock.isEqual_(dock); } catch (err) { return false; } });
+    if (prev && prev.sig === sig) return;
+    if (prev) prev.sig = sig; else adLookSig.push({ dock, sig });
+
+    const layer = dock.layer();
+    if (Math.abs(Number(layer.cornerRadius()) - radius) > 0.01) layer.setCornerRadius_(radius);
+    if (radius > 0 && !layer.masksToBounds()) layer.setMasksToBounds_(true);
+
+    const plates = platesOf(dock);
+
+    for (const x of [dock].concat(plates)) {
+      try {
+        if (!x.respondsToSelector_("sbh_hasGlass")) continue;
+        whenGone(x, "sbh_applyDockGlass", 0);
+        const wantClear = bg === "clear" || bg === "color" || bg === "gradient";
+        if (wantClear && x.sbh_hasGlass()) x.sbh_removeGlass();
+        else if (!wantClear && !x.sbh_hasGlass()) x.sbh_applyDockGlass();
+      } catch (e) {}
+    }
+
+    if (bg === "glass") {
+      removeGradient(dock);
+      setPlateAlpha(dock, 1);
+      layer.setBackgroundColor_(null);
+    } else if (bg === "clear") {
+      removeGradient(dock);
+      setPlateAlpha(dock, 0);
+      layer.setBackgroundColor_(null);
+    } else if (bg === "color") {
+      removeGradient(dock);
+      setPlateAlpha(dock, 0);
+      const c = hexColor(pref("bgColor"), 0.85);
+      if (c) {
+        layer.setBackgroundColor_(c);
+        for (const p of plates) try { p.setBackgroundColor_(c); } catch (e) {}
+      }
+    } else if (bg === "gradient") {
+      setPlateAlpha(dock, 0);
+      layer.setBackgroundColor_(null);
+      paintGradient(dock);
+    } else if (bg === "image") {
+      // no image source is exposed by the prefs; fall back to the chosen colour so the control is not a no-op
+      removeGradient(dock);
+      setPlateAlpha(dock, 0);
+      const c = hexColor(pref("bgColor"), 0.85);
+      if (c) layer.setBackgroundColor_(c);
+    }
+
+    if (on && !!pref("blurOn") && bg !== "clear") {
+      setPlateAlpha(dock, bg === "glass" ? 1 : 0.55);
+    }
+
+    if (shadowOn) {
+      layer.setShadowOpacity_(0.35);
+      layer.setShadowRadius_(12);
+      layer.setShadowOffset_([0, 4]);
+      try {
+        const sr = radius > 0 ? radius : Math.max(12, Math.min(bw, bh) * 0.28);
+        const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(b, sr);
+        if (path) layer.setShadowPath_(path.CGPath());
+      } catch (e) {}
+      if (radius > 0) layer.setMasksToBounds_(false);
+    } else {
+      if (Number(layer.shadowOpacity()) > 0.001) layer.setShadowOpacity_(0);
+      try { if (layer.shadowPath()) layer.setShadowPath_(null); } catch (e) {}
+    }
+  } catch (e) { log("ArcDock: look", e); }
+}
+
+function clearDock(dock) { try { dock.layer().removeAnimationForKey_(KEY); } catch (e) {} }
+
+function addDock(dock, motion, duration, amplitude) {
+  try {
+    const layer = dock.layer();
+    if (layer.animationForKey_(KEY)) return;                         // already moving
+    try { layer.removeAnimationForKey_("alaaya.dockmotion"); } catch (e) {}
+    let keyPath = "transform.translation.y", from = 0, to = -amplitude;
+    if (motion === "pulse") { keyPath = "transform.scale"; from = 1.0; to = 1.0 + amplitude / 100.0; }
+    else if (motion === "wobble") { keyPath = "transform.rotation.z"; from = -amplitude / 100.0; to = amplitude / 100.0; }
+    else if (motion === "arc") { keyPath = "transform.rotation.x"; from = -amplitude / 100.0; to = amplitude / 100.0; }
+    else if (motion === "slide") { keyPath = "transform.translation.x"; from = -amplitude; to = amplitude; }
     else if (motion === "bounce") { keyPath = "transform.translation.y"; from = 0; to = -amplitude; }
     else if (motion === "equalizer") { keyPath = "transform.scale.y"; from = 1.0; to = 1.0 + amplitude / 100.0; }
     else if (motion === "parallax") { keyPath = "transform.translation.x"; from = -amplitude; to = amplitude; }
