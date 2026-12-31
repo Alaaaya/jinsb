@@ -205,6 +205,390 @@ function addDock(dock, motion, duration, amplitude) {
   } catch (e) { log("ArcDock: add", e); }
 }
 
+
+// ---- 1.11: optional visual effects (all default OFF; zero hooks/layers/animations when off) ----
+const KEY_BREATH = "alaaya.arcdock.breath";
+const FX_FROST = "alaaya.arcdock.frost";
+const FX_BAT = "alaaya.arcdock.battery";
+const FX_PART = "alaaya.arcdock.sparks";
+const AD_ID3D = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const AD_FROST_MODES = {
+  "off · إيقاف": "off", "frost · ثلج": "frost", "cracked · زجاج مكسور": "cracked",
+  "off": "off", "frost": "frost", "cracked": "cracked"
+};
+let fxFrostSig = [];      // { dock, sig }
+let fxBatSig = [];        // { dock, sig }
+let fxBatLevel = -1, fxBatCharging = false, fxBatNext = 0, fxBatMon = false;
+let fxGravApplied = [];   // { view, effect }
+let fxCarLists = [];      // SBIconListView with 3D perspective sublayerTransform
+let fxCarIcons = [];      // SBIconView with 3D layer transform
+let fxPartHooked = false, fxPartOn = false, fxLastBurst = 0;
+
+function fxCG(c) { try { return c.CGColor(); } catch (e) { return c; } }
+function fxRGBA(r, g, b, a) {
+  try { return cls("UIColor").colorWithRed_green_blue_alpha_(r, g, b, a); } catch (e) { return null; }
+}
+function fxRemoveNamed(layer, name) {
+  try {
+    const subs = layer.sublayers() || [];
+    for (const s of subs) {
+      try { if (String(s.name()) === name) s.removeFromSuperlayer(); } catch (e) {}
+    }
+  } catch (e) {}
+}
+function fxHasNamed(layer, name) {
+  try {
+    const subs = layer.sublayers() || [];
+    for (const s of subs) {
+      try { if (String(s.name()) === name) return true; } catch (e) {}
+    }
+  } catch (e) {}
+  return false;
+}
+function fxDockRadius(dock) {
+  let r = Number(pref("cornerRadius")) || 0;
+  if (r > 0) return r;
+  try { const b = dock.bounds(); return Math.max(12, Math.min(Number(b[2]) || 0, Number(b[3]) || 0) * 0.28); } catch (e) { return 20; }
+}
+function fxInsertOnDockBg(dock, box) {
+  const dl = dock.layer();
+  try {
+    for (const v of dock.subviews() || []) {
+      const n = String(v.class());
+      if (/DockIconListView/i.test(n) && dl.respondsToSelector_("insertSublayer:below:")) {
+        dl.insertSublayer_below_(box, v.layer());
+        return;
+      }
+    }
+  } catch (e) {}
+  try { dl.insertSublayer_atIndex_(box, 0); } catch (e) { try { dl.addSublayer_(box); } catch (e2) {} }
+}
+
+// 1) Breathing dock: pure GPU CABasicAnimation on transform.scale under its own key
+function fxApplyBreath(dock, live) {
+  const layer = dock.layer();
+  const want = live && !!pref("fxBreath");
+  if (!want) {
+    try { layer.removeAnimationForKey_(KEY_BREATH); } catch (e) {}
+    return;
+  }
+  try {
+    if (layer.animationForKey_(KEY_BREATH)) return;
+    const anim = cls("CABasicAnimation").animationWithKeyPath_("transform.scale");
+    anim.setFromValue_(1.0);
+    anim.setToValue_(1.035);
+    anim.setDuration_(2.6);
+    anim.setAutoreverses_(true);
+    anim.setRepeatCount_(1e9);
+    anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeInEaseOut"));
+    layer.addAnimation_forKey_(anim, KEY_BREATH);
+  } catch (e) { log("ArcDock: breath", e); }
+}
+
+// 2) Frost / cracked glass overlay on dock background (static GPU CALayers, rebuilt only if mode/size changes)
+function fxFrostMode(live) {
+  if (!live) return "off";
+  const v = pref("fxFrost");
+  if (v === undefined || v === null) return "off";
+  return AD_FROST_MODES[String(v).trim()] || "off";
+}
+function fxMakeLine(x1, y1, x2, y2, w, color) {
+  const dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy);
+  if (!(len > 0.5)) return null;
+  const ang = Math.atan2(dy, dx), c = Math.cos(ang), sn = Math.sin(ang);
+  const seg = cls("CALayer").layer();
+  seg.setBounds_([0, 0, len, w]);
+  seg.setPosition_([(x1 + x2) / 2, (y1 + y2) / 2]);
+  seg.setTransform_([c, sn, 0, 0, -sn, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  if (color) seg.setBackgroundColor_(fxCG(color));
+  return seg;
+}
+function fxApplyFrost(dock, live) {
+  const dl = dock.layer();
+  const mode = fxFrostMode(live);
+  if (mode === "off") {
+    fxRemoveNamed(dl, FX_FROST);
+    fxFrostSig = fxFrostSig.filter(e => { try { return !e.dock.isEqual_(dock); } catch (err) { return false; } });
+    return;
+  }
+  try {
+    const b = dock.bounds(), w = Number(b[2]) || 0, h = Number(b[3]) || 0;
+    if (!(w > 10 && h > 10)) return;
+    const rad = fxDockRadius(dock);
+    const sig = mode + "|" + Math.round(w) + "|" + Math.round(h) + "|" + Math.round(rad);
+    const prev = fxFrostSig.find(e => { try { return e.dock.isEqual_(dock); } catch (err) { return false; } });
+    if (prev && prev.sig === sig && fxHasNamed(dl, FX_FROST)) return;
+
+    fxRemoveNamed(dl, FX_FROST);
+    const box = cls("CALayer").layer();
+    box.setName_(FX_FROST);
+    box.setFrame_([0, 0, w, h]);
+    box.setCornerRadius_(rad);
+    box.setMasksToBounds_(true);
+
+    if (mode === "frost") {
+      const g = cls("CAGradientLayer").layer();
+      g.setFrame_([0, 0, w, h]);
+      const c1 = fxRGBA(0.88, 0.96, 1.0, 0.36), c2 = fxRGBA(0.72, 0.89, 1.0, 0.20), c3 = fxRGBA(1.0, 1.0, 1.0, 0.34);
+      if (c1 && c2 && c3) g.setColors_([fxCG(c1), fxCG(c2), fxCG(c3)]);
+      g.setStartPoint_([0, 0]);
+      g.setEndPoint_([1, 1]);
+      box.addSublayer_(g);
+      const rim = cls("CALayer").layer();
+      rim.setFrame_([0, 0, w, 1.5]);
+      const rc = fxRGBA(1, 1, 1, 0.65);
+      if (rc) rim.setBackgroundColor_(fxCG(rc));
+      box.addSublayer_(rim);
+      const bc = fxRGBA(0.82, 0.95, 1.0, 0.58);
+      if (bc) { box.setBorderWidth_(1); box.setBorderColor_(fxCG(bc)); }
+      const speckC = fxRGBA(1, 1, 1, 0.62);
+      const pts = [[0.08,0.22,3],[0.17,0.72,2],[0.26,0.35,2.5],[0.38,0.78,2],[0.47,0.18,3],[0.56,0.62,2],[0.67,0.28,2.5],[0.76,0.75,3],[0.85,0.32,2],[0.93,0.64,2.5]];
+      for (const p of pts) {
+        const dot = cls("CALayer").layer();
+        dot.setFrame_([w * p[0], h * p[1], p[2], p[2]]);
+        dot.setCornerRadius_(p[2] / 2);
+        if (speckC) dot.setBackgroundColor_(fxCG(speckC));
+        box.addSublayer_(dot);
+      }
+    } else {
+      const tint = fxRGBA(0.82, 0.91, 0.98, 0.16);
+      if (tint) box.setBackgroundColor_(fxCG(tint));
+      const bc = fxRGBA(1, 1, 1, 0.42);
+      if (bc) { box.setBorderWidth_(1); box.setBorderColor_(fxCG(bc)); }
+      const shC = fxRGBA(0.05, 0.10, 0.18, 0.36), hiC = fxRGBA(1, 1, 1, 0.80);
+      const segs = [
+        [0.24,0.48,0.14,0.12],[0.24,0.48,0.06,0.58],[0.24,0.48,0.18,0.92],[0.24,0.48,0.42,0.20],[0.24,0.48,0.46,0.74],
+        [0.14,0.12,0.03,0.24],[0.42,0.20,0.54,0.05],[0.46,0.74,0.58,0.94],
+        [0.74,0.52,0.62,0.14],[0.74,0.52,0.88,0.16],[0.74,0.52,0.96,0.62],[0.74,0.52,0.80,0.94],[0.74,0.52,0.56,0.64],
+        [0.88,0.16,0.97,0.34]
+      ];
+      for (const s of segs) {
+        const sh = fxMakeLine(w * s[0] + 0.8, h * s[1] + 0.8, w * s[2] + 0.8, h * s[3] + 0.8, 1.2, shC);
+        const hi = fxMakeLine(w * s[0], h * s[1], w * s[2], h * s[3], 1.0, hiC);
+        if (sh) box.addSublayer_(sh);
+        if (hi) box.addSublayer_(hi);
+      }
+    }
+    whenGone(box, "removeFromSuperlayer", 0);
+    fxInsertOnDockBg(dock, box);
+    if (prev) prev.sig = sig; else fxFrostSig.push({ dock, sig });
+  } catch (e) { log("ArcDock: frost", e); }
+}
+
+// 3) Battery fill on dock background (polled at most every 45s while ON)
+function fxReadBattery() {
+  const now = Date.now();
+  if (fxBatLevel >= 0 && now < fxBatNext) return;
+  try {
+    const dev = cls("UIDevice").currentDevice();
+    if (!dev) return;
+    if (!fxBatMon) { dev.setBatteryMonitoringEnabled_(true); fxBatMon = true; }
+    const lvl = Number(dev.batteryLevel());
+    const st = Number(dev.batteryState());
+    if (Number.isFinite(lvl) && lvl >= 0) {
+      fxBatLevel = Math.max(0.02, Math.min(1, lvl));
+      fxBatCharging = (st === 2 || st === 3);
+      fxBatNext = now + 45000;
+    }
+  } catch (e) { log("ArcDock: battery", e); }
+}
+function fxApplyBattery(dock, live) {
+  const dl = dock.layer();
+  const want = live && !!pref("fxBattery");
+  if (!want) {
+    fxRemoveNamed(dl, FX_BAT);
+    fxBatSig = fxBatSig.filter(e => { try { return !e.dock.isEqual_(dock); } catch (err) { return false; } });
+    return;
+  }
+  fxReadBattery();
+  if (!(fxBatLevel >= 0)) return;
+  try {
+    const b = dock.bounds(), w = Number(b[2]) || 0, h = Number(b[3]) || 0;
+    if (!(w > 10 && h > 10)) return;
+    const rad = fxDockRadius(dock);
+    const pct = Math.round(fxBatLevel * 100);
+    const sig = pct + "|" + (fxBatCharging ? 1 : 0) + "|" + Math.round(w) + "|" + Math.round(h) + "|" + Math.round(rad);
+    const prev = fxBatSig.find(e => { try { return e.dock.isEqual_(dock); } catch (err) { return false; } });
+    if (prev && prev.sig === sig && fxHasNamed(dl, FX_BAT)) return;
+
+    fxRemoveNamed(dl, FX_BAT);
+    const box = cls("CALayer").layer();
+    box.setName_(FX_BAT);
+    box.setFrame_([0, 0, w, h]);
+    box.setCornerRadius_(rad);
+    box.setMasksToBounds_(true);
+
+    const fillW = Math.max(4, w * fxBatLevel);
+    const g = cls("CAGradientLayer").layer();
+    g.setFrame_([0, 0, fillW, h]);
+    let c1, c2, edgeC;
+    if (fxBatCharging || fxBatLevel >= 0.5) {
+      c1 = fxRGBA(0.16, 0.85, 0.42, 0.34); c2 = fxRGBA(0.12, 0.72, 0.50, 0.44); edgeC = fxRGBA(0.45, 1.0, 0.68, 0.75);
+    } else if (fxBatLevel >= 0.2) {
+      c1 = fxRGBA(0.96, 0.72, 0.18, 0.36); c2 = fxRGBA(0.95, 0.54, 0.16, 0.46); edgeC = fxRGBA(1.0, 0.86, 0.45, 0.78);
+    } else {
+      c1 = fxRGBA(0.94, 0.26, 0.26, 0.40); c2 = fxRGBA(0.85, 0.14, 0.22, 0.50); edgeC = fxRGBA(1.0, 0.48, 0.48, 0.82);
+    }
+    if (c1 && c2) g.setColors_([fxCG(c1), fxCG(c2)]);
+    g.setStartPoint_([0, 0.5]);
+    g.setEndPoint_([1, 0.5]);
+    box.addSublayer_(g);
+
+    if (fxBatLevel < 0.99 && edgeC) {
+      const edge = cls("CALayer").layer();
+      edge.setFrame_([Math.max(0, fillW - 2), 0, 2, h]);
+      edge.setBackgroundColor_(fxCG(edgeC));
+      box.addSublayer_(edge);
+    }
+    whenGone(box, "removeFromSuperlayer", 0);
+    fxInsertOnDockBg(dock, box);
+    if (prev) prev.sig = sig; else fxBatSig.push({ dock, sig });
+  } catch (e) { log("ArcDock: battery", e); }
+}
+
+// 4) Gravity sway: native UIKit UIInterpolatingMotionEffect on each dock icon image view (zero JS timers/polling)
+function fxApplyGravity() {
+  const want = adSwitchOn && !!pref("enabled") && !!pref("fxGravity");
+  const activeViews = [];
+  if (want) {
+    for (const icon of adDockIconViews()) {
+      const img = adImageViewOf(icon);
+      if (!img) continue;
+      activeViews.push(img);
+      const old = fxGravApplied.find(e => { try { return e.view.isEqual_(img); } catch (err) { return false; } });
+      if (old) continue;
+      try {
+        const ME = cls("UIInterpolatingMotionEffect"), MG = cls("UIMotionEffectGroup");
+        if (!ME || !MG) continue;
+        const ex = ME.alloc().initWithKeyPath_type_("center.x", 0);
+        ex.setMinimumRelativeValue_(-10); ex.setMaximumRelativeValue_(10);
+        const ey = ME.alloc().initWithKeyPath_type_("center.y", 1);
+        ey.setMinimumRelativeValue_(-6); ey.setMaximumRelativeValue_(6);
+        const er = ME.alloc().initWithKeyPath_type_("layer.transform.rotation.z", 0);
+        er.setMinimumRelativeValue_(-0.08); er.setMaximumRelativeValue_(0.08);
+        const grp = MG.alloc().init();
+        grp.setMotionEffects_([ex, ey, er]);
+        img.addMotionEffect_(grp);
+        fxGravApplied.push({ view: img, effect: grp });
+      } catch (e) { log("ArcDock: gravity", e); }
+    }
+  }
+  const keep = [];
+  for (const e of fxGravApplied) {
+    if (want && activeViews.some(v => { try { return v.isEqual_(e.view); } catch (err) { return false; } })) {
+      keep.push(e);
+      continue;
+    }
+    try { e.view.removeMotionEffect_(e.effect); } catch (err) {}
+  }
+  fxGravApplied = keep;
+}
+
+// 5) Launch sparks: lazy hook on SBIconView setHighlighted: (installed ONLY when fxParticles is turned ON)
+function fxIsDockIcon(view) {
+  let cur = view;
+  for (let i = 0; i < 5 && cur; i++) {
+    try {
+      cur = cur.superview();
+      if (cur && /Dock/i.test(String(cur.class()))) return true;
+    } catch (e) { return false; }
+  }
+  return false;
+}
+function fxBurstAt(iconView) {
+  const now = Date.now();
+  if (now - fxLastBurst < 220) return;
+  if (!fxIsDockIcon(iconView)) return;
+  fxLastBurst = now;
+  try {
+    const b = iconView.bounds(), w = Number(b[2]) || 60, h = Number(b[3]) || 60;
+    const cx = w / 2, cy = h / 2;
+    const box = cls("CALayer").layer();
+    box.setName_(FX_PART);
+    box.setFrame_([0, 0, w, h]);
+    box.setMasksToBounds_(false);
+    const colors = [fxRGBA(1, 0.88, 0.35, 1), fxRGBA(1, 1, 1, 1), fxRGBA(0.45, 0.90, 1, 1), fxRGBA(1, 0.68, 0.85, 1)];
+    for (let k = 0; k < 8; k++) {
+      const ang = (k / 8) * Math.PI * 2 + 0.25;
+      const dist = 30 + (k % 2) * 12;
+      const sz = (k % 2) ? 4.5 : 6;
+      const sp = cls("CALayer").layer();
+      sp.setBounds_([0, 0, sz, sz]);
+      sp.setPosition_([cx, cy]);
+      sp.setCornerRadius_(sz / 2);
+      const col = colors[k % colors.length];
+      if (col) sp.setBackgroundColor_(fxCG(col));
+
+      const ax = cls("CABasicAnimation").animationWithKeyPath_("position.x");
+      ax.setFromValue_(cx);
+      ax.setToValue_(cx + Math.cos(ang) * dist);
+      ax.setDuration_(0.46);
+      ax.setFillMode_("forwards");
+      ax.setRemovedOnCompletion_(false);
+      ax.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeOut"));
+      sp.addAnimation_forKey_(ax, "px");
+
+      const ay = cls("CABasicAnimation").animationWithKeyPath_("position.y");
+      ay.setFromValue_(cy);
+      ay.setToValue_(cy + Math.sin(ang) * dist);
+      ay.setDuration_(0.46);
+      ay.setFillMode_("forwards");
+      ay.setRemovedOnCompletion_(false);
+      ay.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeOut"));
+      sp.addAnimation_forKey_(ay, "py");
+
+      const ao = cls("CABasicAnimation").animationWithKeyPath_("opacity");
+      ao.setFromValue_(1.0);
+      ao.setToValue_(0.0);
+      ao.setDuration_(0.46);
+      ao.setFillMode_("forwards");
+      ao.setRemovedOnCompletion_(false);
+      sp.addAnimation_forKey_(ao, "o");
+
+      const as = cls("CABasicAnimation").animationWithKeyPath_("transform.scale");
+      as.setFromValue_(1.25);
+      as.setToValue_(0.15);
+      as.setDuration_(0.46);
+      as.setFillMode_("forwards");
+      as.setRemovedOnCompletion_(false);
+      sp.addAnimation_forKey_(as, "s");
+
+      box.addSublayer_(sp);
+    }
+    iconView.layer().addSublayer_(box);
+    after(0.55, () => { try { box.removeFromSuperlayer(); } catch (e) {} });
+  } catch (e) { log("ArcDock: sparks", e); }
+}
+function fxSyncParticles(live) {
+  fxPartOn = live && !!pref("fxParticles");
+  if (!fxPartOn || fxPartHooked) return;
+  fxPartHooked = true;
+  try {
+    const ok = hook("SBIconView", "setHighlighted:", (self, orig, on) => {
+      const r = orig();
+      if (on && fxPartOn) try { fxBurstAt(self); } catch (e) {}
+      return r;
+    });
+    if (!ok) log("ArcDock: sparks hook unavailable");
+  } catch (e) { log("ArcDock: sparks hook", e); }
+}
+
+// 6) 3D carousel cleanup helper (3D transforms themselves are applied inside adFit when fxCarousel is ON)
+function fxCleanupCarousel(activeLists, activeIcons) {
+  const keepL = [];
+  for (const list of fxCarLists) {
+    if (activeLists.some(x => { try { return x.isEqual_(list); } catch (e) { return false; } })) { keepL.push(list); continue; }
+    try { list.layer().setSublayerTransform_(AD_ID3D); } catch (e) {}
+  }
+  fxCarLists = keepL;
+  const keepI = [];
+  for (const view of fxCarIcons) {
+    if (activeIcons.some(x => { try { return x.isEqual_(view); } catch (e) { return false; } })) { keepI.push(view); continue; }
+    try { view.layer().setTransform_(AD_ID3D); } catch (e) {}
+  }
+  fxCarIcons = keepI;
+}
+
 let applied = "";
 
 function apply() {
@@ -215,8 +599,13 @@ function apply() {
   const sig = (on ? "1" : "0") + "|" + motion + "|" + duration + "|" + amplitude;
   const changed = sig !== applied;
   applied = sig;
+  const live = active && on;
+  fxSyncParticles(live);
   for (const dock of docks()) {
     applyLook(dock);
+    fxApplyBreath(dock, live);
+    fxApplyFrost(dock, live);
+    fxApplyBattery(dock, live);
     if (changed) clearDock(dock);
     if (!on || motion === "off") continue;
     if (changed || !dock.layer().animationForKey_(KEY)) addDock(dock, motion, duration, amplitude);
@@ -369,7 +758,7 @@ function adNum(v, d) {
   const x = Number(v);
   return Number.isFinite(x) ? x : d;
 }
-function adFit(list, n, next) {
+function adFit(list, n, next, carLists, carIcons) {
   const b = list.bounds(), w = b[2], h = b[3], vertical = h > w;
   if (!(w > 0 && h > 0)) return;
   const icons = list.subviews().filter(v => v.isKindOfClass_('SBIconView'));
@@ -381,7 +770,8 @@ function adFit(list, n, next) {
   const cap = Math.max(1, Math.min(1.2, Number(pref('iconScale')) || 1));
   const shape = String(pref('shape') || 'bar');
   const deg = Number(pref('arcDeg')) || 6;
-  const enabled = !!pref('enabled');
+  const enabled = adSwitchOn && !!pref('enabled');
+  const carousel = enabled && !!pref('fxCarousel');
   const allMul = enabled ? Math.max(0.6, Math.min(1.4, adNum(pref('allIconScale'), 1))) : 1;
   let gap = enabled ? Math.max(-6, Math.min(16, adNum(pref('iconSpacing'), 0))) : 0;
   const order = icons.slice().sort((x, y) => x.center()[vertical ? 1 : 0] - y.center()[vertical ? 1 : 0]);
@@ -389,7 +779,7 @@ function adFit(list, n, next) {
   // pass 1: the 1.7 scale of every icon, times allIconScale; remember which views we may write
   const items = order.map((view, idx) => {
     const vb = view.bounds(), vw = vb[2], vh = vb[3];
-    const sp = shapeAt(shape, deg, idx, count);
+    const sp = carousel ? [0, 0, 0, 1] : shapeAt(shape, deg, idx, count);
     const s = Math.min(cap, (pitch - 4) / (vertical ? vh : vw), Math.min(w, h) / (vertical ? vw : vh)) * sp[3];
     const old = adScaled.find(e => e.view.isEqual_(view));
     const t = view.transform();
@@ -416,6 +806,13 @@ function adFit(list, n, next) {
       if (base * allMul > room) mul = Math.max(1, Math.min(allMul, room / base));
     }
   }
+  if (carousel) {
+    try {
+      list.layer().setSublayerTransform_([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / 480, 0, 0, 0, 1]);
+      if (carLists) carLists.push(list);
+      if (!fxCarLists.some(x => { try { return x.isEqual_(list); } catch (e) { return false; } })) fxCarLists.push(list);
+    } catch (e) { log('ArcDock: carousel', e); }
+  }
   items.forEach(it => {
     if (!(it.s > 0) || !it.writable) return;
     const s = it.s * mul;
@@ -424,6 +821,20 @@ function adFit(list, n, next) {
     if (gap !== 0) {
       const shift = (it.idx - mid) * gap;
       if (vertical) dy += shift; else dx += shift;
+    }
+    if (carousel) {
+      const u = mid ? (it.idx - mid) / mid : 0;
+      const th = u * Math.PI * 0.38, cT = Math.cos(th), sT = Math.sin(th);
+      const sc = s * (0.74 + 0.26 * cT);
+      const tz = -60 * (1 - cT);
+      const tx = dx - u * 6 * (1 - cT);
+      const ty = dy - 10 * cT + 4;
+      const m3d = [sc * cT, 0, -sc * sT, 0, 0, sc, 0, 0, sT, 0, cT, 0, tx, ty, tz, 1];
+      it.view.layer().setTransform_(m3d);
+      if (carIcons) carIcons.push(it.view);
+      if (!fxCarIcons.some(x => { try { return x.isEqual_(it.view); } catch (e) { return false; } })) fxCarIcons.push(it.view);
+      next.push({ view: it.view, t: null, is3d: true });
+      return;
     }
     const c = Math.cos(sp[0]), sn = Math.sin(sp[0]);
     const nt = [s * c, s * sn, -s * sn, s * c, dx, dy];
@@ -552,15 +963,22 @@ function adApplyIconStyle() {
 }
 
 function adUpdate() {
-  const now = Date.now(), next = [];
-  const enabled = !!pref('enabled');
+  const now = Date.now(), next = [], carLists = [], carIcons = [];
+  const enabled = adSwitchOn && !!pref('enabled');
   if ((adOn || enabled) && now >= adNextScan) { adStates = adScan(); adNextScan = now + 30000; }
   const want = Math.min(AD_MAX, Math.max(4, Math.round(Number(pref('icons')) || 10)));
+  const wantCar = enabled && !!pref('fxCarousel');
+  if (!wantCar && (fxCarLists.length || fxCarIcons.length)) {
+    try { fxCleanupCarousel([], []); } catch (e) { log('ArcDock: carousel cleanup ' + e); }
+  }
   for (const st of adStates) try {
     if (adOn && !st.list.window()) { adNextScan = 0; continue; }
     adResize(st, adOn ? want : 4);
-    if (adOn || enabled) adFit(st.list, want, next);
+    if (adOn || enabled) adFit(st.list, want, next, carLists, carIcons);
   } catch (e) { log('ArcDock icons: ' + e); }
+  if (wantCar) {
+    try { fxCleanupCarousel(carLists, carIcons); } catch (e) { log('ArcDock: carousel cleanup ' + e); }
+  }
   // 1.9: only restore icons ArcDock no longer manages (disabled, or gone from the dock list).
   // Before, this also reset icons that adFit had just re-applied in this same pass, so shapes
   // and the fit scale were wiped every other pass.
@@ -571,6 +989,7 @@ function adUpdate() {
   } catch (err) {}
   adScaled = next;
   try { adApplyIconStyle(); } catch (e) { log('ArcDock: icon style ' + e); }
+  try { fxApplyGravity(); } catch (e) { log('ArcDock: gravity ' + e); }
 }
 function adCopy(source, orig) {
   const copy = orig();

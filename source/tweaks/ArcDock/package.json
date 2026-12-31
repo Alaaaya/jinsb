@@ -1,7 +1,7 @@
 {
   "id": "com.alaaya.arcdock",
   "name": "ArcDock",
-  "version": "1.10",
+  "version": "1.11",
   "author": "Alaaaya",
   "section": "Dock",
   "description": "Crash-safe slim build: the stable ArcDock 1.4 dock. More than four apps in the dock, up to ten, in several shapes and looks, with swipe and motion.",
@@ -187,8 +187,49 @@
       "step": 1
     },
     {
+      "key": "fxBreath",
+      "title": "Breathing dock · تنفس الدوك",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "fxCarousel",
+      "title": "3D carousel · دوران ثلاثي الأبعاد",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "fxParticles",
+      "title": "Launch sparks · شرارات عند الفتح",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "fxFrost",
+      "title": "Frost / cracked glass · ثلج / زجاج مكسور",
+      "kind": "choice",
+      "default": "off · إيقاف",
+      "options": [
+        "off · إيقاف",
+        "frost · ثلج",
+        "cracked · زجاج مكسور"
+      ]
+    },
+    {
+      "key": "fxGravity",
+      "title": "Gravity sway · ميلان بالجاذبية",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "fxBattery",
+      "title": "Battery fill · تعبئة حسب البطارية",
+      "kind": "switch",
+      "default": false
+    },
+    {
       "kind": "note",
-      "title": "Swipe the dock sideways with a finger to reach the icons that don't fit; it snaps to the nearest spot. The irregular shapes (arc, fan, stack3d, radial) are experimental. Icon shape: system · عادي = the normal look. Icon fade: 1 = no fade.\nاسحب الدوك بإصبعك يمين أو يسار لتصل للأيقونات اللي ما بتبين، وبيوقف عند أقرب مكان. أشكال الدوك غير المنتظمة (قوس، مروحة، ثلاثي الأبعاد، شعاعي) تجريبية. شكل الأيقونة: system · عادي = الشكل العادي. تلاشي الأيقونات: 1 = بدون تلاشي."
+      "title": "Swipe the dock sideways with a finger to reach the icons that don't fit; it snaps to the nearest spot. The irregular shapes (arc, fan, stack3d, radial) are experimental. Icon shape: system · عادي = the normal look. Icon fade: 1 = no fade. 3D carousel replaces Shape while on. Turn on one new effect at a time.\nاسحب الدوك بإصبعك يمين أو يسار لتصل للأيقونات اللي ما بتبين، وبيوقف عند أقرب مكان. أشكال الدوك غير المنتظمة (قوس، مروحة، ثلاثي الأبعاد، شعاعي) تجريبية. شكل الأيقونة: system · عادي = الشكل العادي. تلاشي الأيقونات: 1 = بدون تلاشي. الدوران ثلاثي الأبعاد يحلّ محل شكل الدوك أثناء تشغيله. جرّب تفعيل تأثير واحد في كل مرة."
     }
   ]
 }
