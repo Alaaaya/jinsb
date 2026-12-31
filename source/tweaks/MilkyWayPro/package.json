@@ -1,10 +1,10 @@
 {
   "id": "com.alaaya.milkywaypro",
   "name": "MilkyWay Pro",
-  "version": "1.0",
+  "version": "1.1",
   "author": "Alaaaya",
   "section": "Multitasking",
-  "description": "Apple Liquid Glass redesign for MilkyWay floating windows: UIGlassEffect (iOS 26/27), continuous corners, soft shadowPath, minimal pill title bar, and GPU spring animations. Event-driven with zero background polling.",
+  "description": "Full themes for MilkyWay floating windows: Liquid Glass (iOS 26/27 UIGlassEffect), Clear Glass, Dark Glass, macOS, Neon, Minimal, Frosted Pastel, Solid Pro, or Custom. Continuous corners, soft shadowPath, GPU spring motion. Event-driven with zero background polling.",
   "prefs": [
     {
       "key": "enabled",
@@ -13,17 +13,25 @@
       "default": true
     },
     {
-      "key": "preset",
-      "title": "Theme preset · ثيم جاهز",
+      "key": "theme",
+      "title": "Theme · الثيم",
       "kind": "choice",
       "default": "liquid · زجاج سائل",
       "options": [
         "liquid · زجاج سائل",
-        "obsidian · أسود زجاجي",
-        "frosted · ثلجي فاتح",
+        "clear · زجاج شفاف",
+        "dark · زجاج داكن",
+        "macos · ماك",
+        "neon · نيون",
         "minimal · بسيط",
+        "pastel · باستيل",
+        "solid · صلب",
         "custom · مخصص"
       ]
+    },
+    {
+      "kind": "note",
+      "title": "Each theme is a complete design (material, corners, shadow, border, title bar, buttons, accent, animation, opacity). The individual settings below apply only when Theme is Custom · مخصص.\nكل ثيم تصميم كامل يغيّر شكل النافذة بالكامل. الإعدادات الفردية بالأسفل تعمل فقط عندما يكون الثيم Custom · مخصص."
     },
     {
       "key": "glassStyle",

@@ -1,36 +1,70 @@
-// MilkyWay Pro - Apple Liquid Glass redesign for built-in MilkyWay floating windows.
-// 100% event-driven (didMoveToWindow + layoutSubviews + onPrefs + onSwitch): zero polling, zero steady-state writes.
-// Uses iOS 26/27 UIGlassEffect when available, falling back cleanly to UIBlurEffect systemUltraThinMaterial.
+// MilkyWay Pro 1.1 - full themes for built-in MilkyWay floating windows.
+// 100% event-driven (didMoveToWindow + layoutSubviews + removeFromSuperview + onPrefs + onSwitch):
+// zero polling, zero steady-state writes. Uses iOS 26/27 UIGlassEffect when available,
+// falling back cleanly to UIBlurEffect. A "theme" picks one complete design; "Custom" uses the individual prefs.
 
 const MW_TAG_GLASS = 77319;
 const MW_TAG_PILL  = 77320;
 const MW_TAG_LINE  = 77321;
 const MW_KEY_OPEN  = "alaaya.milkywaypro.open";
 
-const MW_PRESETS = {
-  "liquid · زجاج سائل": "liquid", "liquid": "liquid",
-  "obsidian · أسود زجاجي": "obsidian", "obsidian": "obsidian",
-  "frosted · ثلجي فاتح": "frosted", "frosted": "frosted",
-  "minimal · بسيط": "minimal", "minimal": "minimal",
-  "custom · مخصص": "custom", "custom": "custom"
-};
-const MW_GLASS = {
-  "liquid · زجاج سائل": "liquid", "liquid": "liquid",
-  "clear · زجاج شفاف": "clear", "clear": "clear",
-  "ultraThin · ضبابي خفيف": "ultraThin", "ultraThin": "ultraThin",
-  "dark · ضبابي داكن": "dark", "dark": "dark",
-  "light · ضبابي فاتح": "light", "light": "light",
-  "off · إيقاف": "off", "off": "off"
-};
-const MW_BAR = {
-  "pill · كبسولة زجاجية": "pill", "pill": "pill",
-  "minimal · بسيط": "minimal", "minimal": "minimal",
-  "hidden · مخفي": "hidden", "hidden": "hidden"
-};
-const MW_ANIM = {
-  "spring · زنبرك ناعم": "spring", "spring": "spring",
-  "fade · تلاشي": "fade", "fade": "fade",
-  "none · بدون": "none", "none": "none"
+function mwMap(pairs) {
+  const m = {};
+  for (const p of pairs) { m[p[0]] = p[1]; m[p[1]] = p[1]; }
+  return m;
+}
+const MW_THEMES = mwMap([
+  ["liquid · زجاج سائل", "liquid"],
+  ["clear · زجاج شفاف", "clear"],
+  ["dark · زجاج داكن", "dark"],
+  ["macos · ماك", "macos"],
+  ["neon · نيون", "neon"],
+  ["minimal · بسيط", "minimal"],
+  ["pastel · باستيل", "pastel"],
+  ["solid · صلب", "solid"],
+  ["custom · مخصص", "custom"]
+]);
+const MW_GLASS = mwMap([
+  ["liquid · زجاج سائل", "liquid"],
+  ["clear · زجاج شفاف", "clear"],
+  ["ultraThin · ضبابي خفيف", "ultraThin"],
+  ["dark · ضبابي داكن", "dark"],
+  ["light · ضبابي فاتح", "light"],
+  ["off · إيقاف", "off"]
+]);
+const MW_BAR = mwMap([
+  ["pill · كبسولة زجاجية", "pill"],
+  ["minimal · بسيط", "minimal"],
+  ["hidden · مخفي", "hidden"]
+]);
+const MW_ANIM = mwMap([
+  ["spring · زنبرك ناعم", "spring"],
+  ["fade · تلاشي", "fade"],
+  ["none · بدون", "none"]
+]);
+
+// Complete designs. material: liquid | clear | tinted | ultraThin | dark | light | solid
+// bar: pill | minimal (hairline) | hidden (chrome hidden, faint pill) | bare (chrome hidden, nothing added) | macos (tinted bar, centered title)
+// buttons: stock (leave MilkyWay's own) | traffic | mono | hidden (only close dot)
+const MW_THEME_DEFS = {
+  liquid:  { material: "liquid",   tint: "",         radius: 30, curve: "continuous", shadow: { on: true,  color: "000000", opacity: 0.28, radius: 24, offset: [0, 12] },
+             borderW: 0.5, border: "FFFFFF55", bar: "pill",    barColor: "",         titleColor: "",         buttons: "stock",   accent: "0A84FFCC", anim: "spring", opacity: 1.0 },
+  clear:   { material: "clear",    tint: "",         radius: 32, curve: "continuous", shadow: { on: true,  color: "000000", opacity: 0.18, radius: 20, offset: [0, 10] },
+             borderW: 1.0, border: "FFFFFFCC", bar: "pill",    barColor: "",         titleColor: "FFFFFFFF", buttons: "mono",    accent: "FFFFFF66", anim: "spring", opacity: 1.0 },
+  dark:    { material: "tinted",   tint: "0B0D14B3", radius: 30, curve: "continuous", shadow: { on: true,  color: "5E7BFF", opacity: 0.35, radius: 28, offset: [0, 0] },
+             borderW: 0.5, border: "FFFFFF2E", bar: "pill",    barColor: "",         titleColor: "FFFFFFE6", buttons: "mono",    accent: "5E7BFFCC", anim: "spring", opacity: 1.0 },
+  macos:   { material: "light",    tint: "",         radius: 12, curve: "continuous", shadow: { on: true,  color: "000000", opacity: 0.22, radius: 14, offset: [0, 6] },
+             borderW: 0.5, border: "00000033", bar: "macos",   barColor: "ECECECF2", titleColor: "3C3C43FF", buttons: "traffic", accent: "00000022", anim: "fade",   opacity: 1.0 },
+  neon:    { material: "dark",     tint: "",         radius: 22, curve: "continuous", shadow: { on: true,  color: "00E5FF", opacity: 0.85, radius: 16, offset: [0, 0] },
+             borderW: 1.5, border: "FF2BD6E6", bar: "minimal", barColor: "",         titleColor: "00E5FFFF", buttons: "mono",    accent: "FF2BD6CC", anim: "spring", opacity: 1.0 },
+  minimal: { material: "ultraThin", tint: "",        radius: 26, curve: "continuous", shadow: { on: true,  color: "000000", opacity: 0.12, radius: 12, offset: [0, 4] },
+             borderW: 0.5, border: "FFFFFF40", bar: "bare",    barColor: "",         titleColor: "",         buttons: "hidden",  accent: "",         anim: "fade",   opacity: 1.0 },
+  pastel:  { material: "light",    tint: "",         radius: 30, curve: "continuous", shadow: { on: true,  color: "C9A7EB", opacity: 0.30, radius: 22, offset: [0, 10] },
+             borderW: 1.0, border: "FFFFFFB3", bar: "pill",    barColor: "F6D6F059", titleColor: "5B4B6BFF", buttons: "mono",    accent: "F2A7C6CC", anim: "spring", opacity: 1.0,
+             overlay: "F3D9FA40" },
+  solid:   { material: "solid",    tint: "",         radius: 8,  curve: "circular",   shadow: { on: true,  color: "000000", opacity: 0.45, radius: 18, offset: [0, 10] },
+             borderW: 0.5, border: "FFFFFF1F", bar: "minimal", barColor: "1C1C1EFF", titleColor: "FFFFFFFF", buttons: "stock",   accent: "0A84FFFF", anim: "spring", opacity: 1.0,
+             solidBg: "1C1C1EFF" }
 };
 
 let mwActive = true;
@@ -41,7 +75,7 @@ let mwMissingLogged = false;
 function mwChoice(key, map, fallback) {
   const v = pref(key);
   if (v === undefined || v === null || v === "") return fallback;
-  return map[String(v).trim()] || fallback;
+  return map[String(v).trim().toLowerCase()] || map[String(v).trim()] || fallback;
 }
 function mwNum(v, d) {
   const x = Number(v);
@@ -66,38 +100,38 @@ function mwRGBA(r, g, b, a) {
 }
 function mwCG(c) { try { return c ? c.CGColor() : null; } catch (e) { return c; } }
 
-// Resolve effective configuration (named presets provide curated Liquid Glass looks; custom uses raw sliders)
+// Custom: the individual prefs (1.0 behaviour). Any other theme: the complete design, individual prefs ignored.
 function mwConfig() {
-  const preset = mwChoice("preset", MW_PRESETS, "liquid");
-  let glass = mwChoice("glassStyle", MW_GLASS, "liquid");
-  let radius = Math.max(0, Math.min(40, mwNum(pref("cornerRadius"), 30)));
-  let shadowOn = pref("shadowOn") === undefined ? true : !!pref("shadowOn");
-  let borderW = Math.max(0, Math.min(3, mwNum(pref("borderWidth"), 0.5)));
-  let borderHex = String(pref("borderColor") || "FFFFFF55").trim();
-  let barStyle = mwChoice("titleBarStyle", MW_BAR, "pill");
-  let accentHex = String(pref("accentColor") || "0A84FFCC").trim();
-  let anim = mwChoice("animStyle", MW_ANIM, "spring");
-  let opacity = Math.max(0.5, Math.min(1.0, mwNum(pref("windowOpacity"), 1.0)));
-  let tintHex = "";
-
-  if (preset === "liquid") {
-    glass = "liquid";
-    if (!borderHex) borderHex = "FFFFFF55";
-  } else if (preset === "obsidian") {
-    glass = "dark";
-    borderHex = "FFFFFF33";
-    tintHex = "0D101866";
-  } else if (preset === "frosted") {
-    glass = "light";
-    borderHex = "FFFFFF80";
-    tintHex = "FFFFFF38";
-  } else if (preset === "minimal") {
-    glass = "ultraThin";
-    borderW = 0.5;
-    borderHex = "FFFFFF38";
+  const theme = mwChoice("theme", MW_THEMES, "liquid");
+  if (theme !== "custom" && MW_THEME_DEFS[theme]) {
+    const d = MW_THEME_DEFS[theme];
+    return {
+      theme, material: d.material, tint: d.tint || "", overlay: d.overlay || "", solidBg: d.solidBg || "",
+      radius: d.radius, curve: d.curve, shadow: d.shadow,
+      borderW: d.borderW, border: d.border, bar: d.bar, barColor: d.barColor || "", titleColor: d.titleColor || "",
+      buttons: d.buttons, accent: d.accent || "", anim: d.anim, opacity: d.opacity
+    };
   }
-  return { preset, glass, radius, shadowOn, borderW, borderHex, barStyle, accentHex, anim, opacity, tintHex };
+  const glass = mwChoice("glassStyle", MW_GLASS, "liquid");
+  const shadowOn = pref("shadowOn") === undefined ? true : !!pref("shadowOn");
+  return {
+    theme: "custom",
+    material: glass === "off" ? "solid" : glass,
+    tint: "", overlay: "", solidBg: "",
+    radius: Math.max(0, Math.min(40, mwNum(pref("cornerRadius"), 30))),
+    curve: "continuous",
+    shadow: { on: shadowOn, color: "000000", opacity: 0.28, radius: 24, offset: [0, 12] },
+    borderW: Math.max(0, Math.min(3, mwNum(pref("borderWidth"), 0.5))),
+    border: String(pref("borderColor") || "FFFFFF55").trim(),
+    bar: mwChoice("titleBarStyle", MW_BAR, "pill"),
+    barColor: "", titleColor: "",
+    buttons: "stock",
+    accent: String(pref("accentColor") || "0A84FFCC").trim(),
+    anim: mwChoice("animStyle", MW_ANIM, "spring"),
+    opacity: Math.max(0.5, Math.min(1.0, mwNum(pref("windowOpacity"), 1.0)))
+  };
 }
+function mwUsesEffect(cfg) { return cfg.material !== "solid"; }
 
 // Find MWWindowView's internal subviews via getters first, falling back to subview inspection
 function mwParts(win) {
@@ -157,6 +191,11 @@ function mwFindTagged(parent, tag) {
   } catch (e) {}
   return null;
 }
+function mwCountTagged(parent, tag) {
+  let n = 0;
+  try { for (const s of parent.subviews() || []) if (Number(s.tag()) === tag) n++; } catch (e) {}
+  return n;
+}
 
 function mwFindRecord(win) {
   for (const r of mwRecords) {
@@ -170,10 +209,12 @@ function mwRemember(win, parts) {
   if (rec) return rec;
   const wl = win.layer();
   const orig = {
-    radius: 5, curve: "circular", clips: true, bw: 0, bc: null, alpha: 1,
-    shOp: 0, shRad: 3, shOff: [0, -3], shPath: null,
+    radius: 5, curve: "circular", clips: true, bw: 0, bc: null, alpha: 1, winBg: null,
+    shOp: 0, shRad: 3, shOff: [0, -3], shPath: null, shCol: null,
     tbBg: null, mvRadius: 0, mvCurve: "circular", mvCorners: 15, mvBg: null,
-    lblHidden: false, lblAlpha: 1, closeAlpha: 1, minHidden: false, maxHidden: false, sizeHidden: false
+    lblHidden: false, lblAlpha: 1, lblColor: null, lblAlign: 0,
+    closeAlpha: 1, closeBg: null, minHidden: false, minBg: null, maxHidden: false, maxBg: null,
+    sizeHidden: false, sizeBg: null
   };
   try { orig.radius = Number(wl.cornerRadius()) || 5; } catch (e) {}
   try { if (wl.respondsToSelector_("cornerCurve")) { const c = wl.cornerCurve(); if (c) orig.curve = String(c); } } catch (e) {}
@@ -181,10 +222,12 @@ function mwRemember(win, parts) {
   try { orig.bw = Number(wl.borderWidth()) || 0; } catch (e) {}
   try { orig.bc = wl.borderColor(); } catch (e) {}
   try { orig.alpha = Number(win.alpha()); if (!Number.isFinite(orig.alpha)) orig.alpha = 1; } catch (e) {}
+  try { orig.winBg = win.backgroundColor(); } catch (e) {}
   try { orig.shOp = Number(wl.shadowOpacity()) || 0; } catch (e) {}
   try { orig.shRad = Number(wl.shadowRadius()) || 3; } catch (e) {}
   try { orig.shOff = wl.shadowOffset() || [0, -3]; } catch (e) {}
   try { orig.shPath = wl.shadowPath(); } catch (e) {}
+  try { if (wl.respondsToSelector_("shadowColor")) orig.shCol = wl.shadowColor(); } catch (e) {}
   if (parts.titleBar) { try { orig.tbBg = parts.titleBar.backgroundColor(); } catch (e) {} }
   if (parts.mainView) {
     try {
@@ -195,62 +238,74 @@ function mwRemember(win, parts) {
       orig.mvBg = parts.mainView.backgroundColor();
     } catch (e) {}
   }
-  if (parts.titleLabel) { try { orig.lblHidden = !!parts.titleLabel.isHidden(); orig.lblAlpha = Number(parts.titleLabel.alpha()); } catch (e) {} }
-  if (parts.closeBtn) { try { orig.closeAlpha = Number(parts.closeBtn.alpha()); } catch (e) {} }
-  if (parts.minBtn) { try { orig.minHidden = !!parts.minBtn.isHidden(); } catch (e) {} }
-  if (parts.maxBtn) { try { orig.maxHidden = !!parts.maxBtn.isHidden(); } catch (e) {} }
-  if (parts.sizeBtn) { try { orig.sizeHidden = !!parts.sizeBtn.isHidden(); } catch (e) {} }
+  if (parts.titleLabel) {
+    try { orig.lblHidden = !!parts.titleLabel.isHidden(); orig.lblAlpha = Number(parts.titleLabel.alpha()); } catch (e) {}
+    try { orig.lblColor = parts.titleLabel.textColor(); } catch (e) {}
+    try { orig.lblAlign = Number(parts.titleLabel.textAlignment()) || 0; } catch (e) {}
+  }
+  const bg = (v) => { try { return v ? v.backgroundColor() : null; } catch (e) { return null; } };
+  if (parts.closeBtn) { try { orig.closeAlpha = Number(parts.closeBtn.alpha()); } catch (e) {} orig.closeBg = bg(parts.closeBtn); }
+  if (parts.minBtn) { try { orig.minHidden = !!parts.minBtn.isHidden(); } catch (e) {} orig.minBg = bg(parts.minBtn); }
+  if (parts.maxBtn) { try { orig.maxHidden = !!parts.maxBtn.isHidden(); } catch (e) {} orig.maxBg = bg(parts.maxBtn); }
+  if (parts.sizeBtn) { try { orig.sizeHidden = !!parts.sizeBtn.isHidden(); } catch (e) {} orig.sizeBg = bg(parts.sizeBtn); }
 
   rec = { win, orig, styleSig: "", geomSig: "", glassKey: "" };
   mwRecords.push(rec);
   return rec;
 }
 
-// Create real iOS 26/27 UIGlassEffect when available, falling back to UIBlurEffect systemUltraThinMaterial
-function mwMakeEffect(glass, tintHex) {
-  if (glass === "off") return null;
-  if (glass === "liquid" || glass === "clear") {
-    try {
-      const GE = cls("UIGlassEffect");
-      if (GE) {
-        let eff = null;
-        if (GE.respondsToSelector_("effectWithStyle:")) {
-          eff = GE.effectWithStyle_(glass === "clear" ? 1 : 0);
-        } else {
-          eff = GE.alloc().init();
+// Real iOS 26/27 UIGlassEffect when available, falling back to UIBlurEffect.
+function mwGlassEffect(style, tintHex) {
+  try {
+    const GE = cls("UIGlassEffect");
+    if (GE) {
+      let eff = null;
+      if (GE.respondsToSelector_("effectWithStyle:")) eff = GE.effectWithStyle_(style);
+      else eff = GE.alloc().init();
+      if (eff) {
+        try { if (eff.respondsToSelector_("setInteractive:")) eff.setInteractive_(true); } catch (e) {}
+        if (tintHex) {
+          const tc = mwHexColor(tintHex, 0.25);
+          try { if (tc && eff.respondsToSelector_("setTintColor:")) eff.setTintColor_(tc); } catch (e) {}
         }
-        if (eff) {
-          try { if (eff.respondsToSelector_("setInteractive:")) eff.setInteractive_(true); } catch (e) {}
-          if (tintHex) {
-            const tc = mwHexColor(tintHex, 0.25);
-            try { if (tc && eff.respondsToSelector_("setTintColor:")) eff.setTintColor_(tc); } catch (e) {}
-          }
-          return eff;
-        }
+        return { eff, kind: "glass" + style + "|" + (tintHex || "") };
       }
-    } catch (e) { log("MilkyWayPro: UIGlassEffect fallback", e); }
-    // Fallback to UIBlurEffect systemUltraThinMaterial (style 11)
-    try { return cls("UIBlurEffect").effectWithStyle_(11); } catch (e) { return null; }
+    }
+  } catch (e) { log("MilkyWayPro: UIGlassEffect fallback", e); }
+  return null;
+}
+function mwBlurEffect(style) {
+  try { return { eff: cls("UIBlurEffect").effectWithStyle_(style), kind: "blur" + style }; } catch (e) { return null; }
+}
+function mwMakeEffect(cfg) {
+  const m = cfg.material;
+  if (m === "solid") return null;
+  if (m === "liquid" || m === "clear" || m === "tinted") {
+    const g = mwGlassEffect(m === "clear" ? 1 : 0, m === "tinted" ? (cfg.tint || "0B0D1499") : cfg.tint);
+    if (g) return g;
+    // Fallback: systemUltraThinMaterial (11), dark -> system material dark (16), tinted -> dark
+    return mwBlurEffect(m === "tinted" ? 16 : 11);
   }
   const styleMap = { ultraThin: 11, dark: 16, light: 6 };
-  try { return cls("UIBlurEffect").effectWithStyle_(styleMap[glass] !== undefined ? styleMap[glass] : 11); } catch (e) { return null; }
+  return mwBlurEffect(styleMap[m] !== undefined ? styleMap[m] : 11);
 }
 
+// One tagged effect view per window, reused across theme switches (effect swapped in place).
 function mwEnsureGlass(win, rec, cfg) {
   const existing = mwFindTagged(win, MW_TAG_GLASS);
-  if (cfg.glass === "off") {
+  if (!mwUsesEffect(cfg)) {
     if (existing) try { existing.removeFromSuperview(); } catch (e) {}
-    rec.glassKey = "off";
+    rec.glassKey = "solid";
     return;
   }
-  const gKey = cfg.glass + "|" + cfg.tintHex + "|" + cfg.radius;
+  const made = mwMakeEffect(cfg);
+  if (!made || !made.eff) return;
+  const gKey = made.kind + "|" + cfg.radius + "|" + cfg.curve + "|" + (cfg.overlay || "");
   if (existing && rec.glassKey === gKey) return;
 
-  const eff = mwMakeEffect(cfg.glass, cfg.tintHex);
-  if (!eff) return;
   let v = existing;
   if (!v) {
-    v = cls("UIVisualEffectView").alloc().initWithEffect_(eff);
+    v = cls("UIVisualEffectView").alloc().initWithEffect_(made.eff);
     v.setTag_(MW_TAG_GLASS);
     v.setUserInteractionEnabled_(false);
     v.setAutoresizingMask_(18); // FlexibleWidth (2) | FlexibleHeight (16)
@@ -258,16 +313,22 @@ function mwEnsureGlass(win, rec, cfg) {
     whenGone(v, "removeFromSuperview", 0);
     try { win.insertSubview_atIndex_(v, 0); } catch (e) { try { win.addSubview_(v); } catch (e2) {} }
   } else {
-    try { v.setEffect_(eff); } catch (e) {}
+    try { v.setEffect_(made.eff); } catch (e) {}
   }
+  try {
+    const ov = cfg.overlay ? mwHexColor(cfg.overlay, 0.25) : null;
+    v.setBackgroundColor_(ov || cls("UIColor").clearColor());
+  } catch (e) {}
   try {
     const l = v.layer();
     l.setCornerRadius_(cfg.radius);
-    if (l.respondsToSelector_("setCornerCurve:")) l.setCornerCurve_("continuous");
+    if (l.respondsToSelector_("setCornerCurve:")) l.setCornerCurve_(cfg.curve);
     l.setMasksToBounds_(true);
   } catch (e) {}
   rec.glassKey = gKey;
 }
+
+function mwShadowSig(s) { return s.on ? [s.color, s.opacity, s.radius, s.offset[0], s.offset[1]].join(",") : "off"; }
 
 function mwUpdateGeometry(win) {
   if (!mwLive()) return;
@@ -276,21 +337,19 @@ function mwUpdateGeometry(win) {
   const cfg = mwConfig();
   const b = win.bounds(), w = Math.round(Number(b[2]) || 0), h = Math.round(Number(b[3]) || 0);
   if (!(w > 10 && h > 10)) return;
-  const gSig = w + "|" + h + "|" + cfg.radius + "|" + (cfg.shadowOn ? 1 : 0) + "|" + cfg.barStyle;
-  if (rec.geomSig === gSig) return; // 0 writes at steady state!
+  const gSig = w + "|" + h + "|" + cfg.radius + "|" + mwShadowSig(cfg.shadow) + "|" + cfg.bar;
+  if (rec.geomSig === gSig) return; // 0 writes at steady state
   rec.geomSig = gSig;
 
-  // Update shadowPath (avoids offscreen shadow pass)
-  if (cfg.shadowOn) {
+  // shadowPath avoids the offscreen shadow pass
+  if (cfg.shadow.on) {
     try {
       const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(b, cfg.radius);
       if (path) win.layer().setShadowPath_(path.CGPath());
     } catch (e) {}
   }
-  // Keep glass view bounds synced
   const gv = mwFindTagged(win, MW_TAG_GLASS);
   if (gv) { try { gv.setFrame_(b); } catch (e) {} }
-  // Keep centered pill grabber & minimal hairline synced to titleBar width
   const parts = mwParts(win);
   if (parts.titleBar) {
     const tb = parts.titleBar.bounds(), tw = Number(tb[2]) || w, th = Number(tb[3]) || 24;
@@ -334,12 +393,95 @@ function mwPlayOpenAnim(win, cfg) {
   } catch (e) { log("MilkyWayPro: anim", e); }
 }
 
+function mwSetBg(v, color) { try { if (v && color) v.setBackgroundColor_(color); } catch (e) {} }
+
+function mwStyleButtons(parts, rec, cfg) {
+  const o = rec.orig;
+  const chromeHidden = cfg.bar === "hidden" || cfg.bar === "bare";
+  const hideOthers = chromeHidden || cfg.buttons === "hidden";
+  if (parts.minBtn) parts.minBtn.setHidden_(hideOthers ? true : o.minHidden);
+  if (parts.maxBtn) parts.maxBtn.setHidden_(hideOthers ? true : o.maxHidden);
+  if (parts.sizeBtn) parts.sizeBtn.setHidden_(hideOthers ? true : o.sizeHidden);
+
+  if (cfg.buttons === "traffic") {
+    mwSetBg(parts.closeBtn, mwHexColor("FF5F57"));
+    mwSetBg(parts.minBtn, mwHexColor("FEBC2E"));
+    mwSetBg(parts.maxBtn, mwHexColor("28C840"));
+    mwSetBg(parts.sizeBtn, mwHexColor(cfg.accent || "00000022", 0.13));
+  } else if (cfg.buttons === "mono") {
+    const m = mwRGBA(1, 1, 1, 0.55);
+    mwSetBg(parts.closeBtn, m); mwSetBg(parts.minBtn, m); mwSetBg(parts.maxBtn, m);
+    mwSetBg(parts.sizeBtn, mwHexColor(cfg.accent, 0.4) || mwRGBA(1, 1, 1, 0.25));
+  } else {
+    // stock: MilkyWay's own button colours
+    mwSetBg(parts.closeBtn, o.closeBg); mwSetBg(parts.minBtn, o.minBg); mwSetBg(parts.maxBtn, o.maxBg);
+    if (!hideOthers && cfg.accent) mwSetBg(parts.sizeBtn, mwHexColor(cfg.accent, 0.45));
+    else mwSetBg(parts.sizeBtn, o.sizeBg);
+  }
+  if (parts.closeBtn) {
+    if (cfg.buttons === "hidden") parts.closeBtn.setAlpha_(0.6);
+    else parts.closeBtn.setAlpha_(cfg.bar === "hidden" ? 0.35 : Math.max(o.closeAlpha, 0.92));
+  }
+}
+
+function mwStyleTitleBar(parts, rec, cfg) {
+  if (!parts.titleBar) return;
+  const o = rec.orig;
+  const tb = parts.titleBar;
+  const oldPill = mwFindTagged(tb, MW_TAG_PILL);
+  const oldLine = mwFindTagged(tb, MW_TAG_LINE);
+  const wantPill = cfg.bar === "pill" || cfg.bar === "hidden";
+  const wantLine = cfg.bar === "minimal" || cfg.bar === "bare";
+
+  if (cfg.barColor) mwSetBg(tb, mwHexColor(cfg.barColor));
+  else if (mwUsesEffect(cfg)) mwSetBg(tb, cls("UIColor").clearColor());
+  else mwSetBg(tb, mwRGBA(0.12, 0.13, 0.16, 0.92));
+
+  if (!wantPill && oldPill) oldPill.removeFromSuperview();
+  if (!wantLine && oldLine) oldLine.removeFromSuperview();
+  if (wantPill) {
+    const pc = mwRGBA(1, 1, 1, cfg.bar === "hidden" ? 0.35 : 0.62);
+    if (!oldPill) {
+      const pill = cls("UIView").alloc().initWithFrame_([0, 0, 38, 4.5]);
+      pill.setTag_(MW_TAG_PILL);
+      pill.setUserInteractionEnabled_(false);
+      pill.layer().setCornerRadius_(2.25);
+      pill.setBackgroundColor_(pc);
+      whenGone(pill, "removeFromSuperview", 0);
+      tb.addSubview_(pill);
+    } else oldPill.setBackgroundColor_(pc);
+  }
+  if (wantLine) {
+    const lc = cfg.theme === "neon" ? mwHexColor("FF2BD680", 0.5) : mwRGBA(1, 1, 1, 0.24);
+    if (!oldLine) {
+      const line = cls("UIView").alloc().initWithFrame_([0, 23.5, 100, 0.5]);
+      line.setTag_(MW_TAG_LINE);
+      line.setUserInteractionEnabled_(false);
+      line.setBackgroundColor_(lc);
+      whenGone(line, "removeFromSuperview", 0);
+      tb.addSubview_(line);
+    } else oldLine.setBackgroundColor_(lc);
+  }
+
+  if (parts.titleLabel) {
+    const lbl = parts.titleLabel;
+    const chromeHidden = cfg.bar === "hidden" || cfg.bar === "bare";
+    lbl.setHidden_(chromeHidden ? true : o.lblHidden);
+    if (!chromeHidden) lbl.setAlpha_(cfg.bar === "pill" ? 0.85 : 0.95);
+    const tc = cfg.titleColor ? mwHexColor(cfg.titleColor) : o.lblColor;
+    try { if (tc) lbl.setTextColor_(tc); } catch (e) {}
+    try { lbl.setTextAlignment_(cfg.bar === "macos" ? 1 : o.lblAlign); } catch (e) {}
+  }
+  mwStyleButtons(parts, rec, cfg);
+}
+
 function mwStyleWindow(win, isNew) {
   if (!win || !mwLive()) return;
   const parts = mwParts(win);
   const rec = mwRemember(win, parts);
   const cfg = mwConfig();
-  const sSig = [cfg.preset, cfg.glass, cfg.radius, cfg.shadowOn ? 1 : 0, cfg.borderW, cfg.borderHex, cfg.barStyle, cfg.accentHex, cfg.opacity, cfg.tintHex].join("|");
+  const sSig = [cfg.theme, cfg.material, cfg.tint, cfg.overlay, cfg.solidBg, cfg.radius, cfg.curve, mwShadowSig(cfg.shadow),
+    cfg.borderW, cfg.border, cfg.bar, cfg.barColor, cfg.titleColor, cfg.buttons, cfg.accent, cfg.opacity].join("|");
   if (rec.styleSig === sSig) {
     mwUpdateGeometry(win);
     return;
@@ -348,23 +490,25 @@ function mwStyleWindow(win, isNew) {
   rec.geomSig = ""; // force geometry/shadowPath sync once
 
   const wl = win.layer();
-  // Window container: continuous corners, border, soft shadow (clipsToBounds=false when shadowOn so shadow isn't clipped)
   try {
     wl.setCornerRadius_(cfg.radius);
-    if (wl.respondsToSelector_("setCornerCurve:")) wl.setCornerCurve_("continuous");
-    win.setClipsToBounds_(!cfg.shadowOn);
+    if (wl.respondsToSelector_("setCornerCurve:")) wl.setCornerCurve_(cfg.curve);
+    win.setClipsToBounds_(!cfg.shadow.on);
     wl.setBorderWidth_(cfg.borderW);
-    const bc = cfg.borderW > 0 ? mwHexColor(cfg.borderHex, 0.35) : null;
+    const bc = cfg.borderW > 0 ? mwHexColor(cfg.border, 0.35) : null;
     wl.setBorderColor_(bc ? mwCG(bc) : null);
     if (Math.abs(Number(win.alpha()) - cfg.opacity) > 0.005) win.setAlpha_(cfg.opacity);
+    if (cfg.material === "solid" && cfg.solidBg) mwSetBg(win, mwHexColor(cfg.solidBg));
+    else if (rec.orig.winBg) mwSetBg(win, rec.orig.winBg);
   } catch (e) {}
 
   try {
-    if (cfg.shadowOn) {
-      wl.setShadowOpacity_(0.28);
-      wl.setShadowRadius_(24);
-      wl.setShadowOffset_([0, 12]);
-      const sc = mwRGBA(0, 0, 0, 1);
+    const s = cfg.shadow;
+    if (s.on) {
+      wl.setShadowOpacity_(s.opacity);
+      wl.setShadowRadius_(s.radius);
+      wl.setShadowOffset_(s.offset);
+      const sc = mwHexColor(s.color) || mwRGBA(0, 0, 0, 1);
       if (sc) wl.setShadowColor_(mwCG(sc));
     } else {
       wl.setShadowOpacity_(0);
@@ -372,70 +516,22 @@ function mwStyleWindow(win, isNew) {
     }
   } catch (e) {}
 
-  // Single UIGlassEffect / UIBlurEffect backing view
   mwEnsureGlass(win, rec, cfg);
 
-  // Content container: continuous bottom corners so app content hugs the glass silhouette cleanly
   if (parts.mainView) {
     try {
       const ml = parts.mainView.layer();
       ml.setCornerRadius_(cfg.radius);
-      if (ml.respondsToSelector_("setCornerCurve:")) ml.setCornerCurve_("continuous");
+      if (ml.respondsToSelector_("setCornerCurve:")) ml.setCornerCurve_(cfg.curve);
       if (ml.respondsToSelector_("setMaskedCorners:")) ml.setMaskedCorners_(12); // bottom-left (4) | bottom-right (8)
       parts.mainView.setClipsToBounds_(true);
-      if (cfg.glass !== "off") parts.mainView.setBackgroundColor_(cls("UIColor").clearColor());
+      if (cfg.material === "solid" && cfg.solidBg) parts.mainView.setBackgroundColor_(mwHexColor(cfg.solidBg));
+      else if (mwUsesEffect(cfg)) parts.mainView.setBackgroundColor_(cls("UIColor").clearColor());
+      else if (rec.orig.mvBg) parts.mainView.setBackgroundColor_(rec.orig.mvBg);
     } catch (e) {}
   }
 
-  // Title bar styling: pill (default) / minimal / hidden
-  if (parts.titleBar) {
-    try {
-      parts.titleBar.setBackgroundColor_(cfg.glass !== "off" ? cls("UIColor").clearColor() : mwRGBA(0.12, 0.13, 0.16, 0.85));
-      const oldPill = mwFindTagged(parts.titleBar, MW_TAG_PILL);
-      const oldLine = mwFindTagged(parts.titleBar, MW_TAG_LINE);
-
-      if (cfg.barStyle === "pill" || cfg.barStyle === "hidden") {
-        if (oldLine) oldLine.removeFromSuperview();
-        if (!oldPill) {
-          const pill = cls("UIView").alloc().initWithFrame_([0, 0, 38, 4.5]);
-          pill.setTag_(MW_TAG_PILL);
-          pill.setUserInteractionEnabled_(false);
-          pill.layer().setCornerRadius_(2.25);
-          pill.setBackgroundColor_(mwRGBA(1, 1, 1, cfg.barStyle === "hidden" ? 0.35 : 0.62));
-          whenGone(pill, "removeFromSuperview", 0);
-          parts.titleBar.addSubview_(pill);
-        } else {
-          oldPill.setBackgroundColor_(mwRGBA(1, 1, 1, cfg.barStyle === "hidden" ? 0.35 : 0.62));
-        }
-      } else {
-        if (oldPill) oldPill.removeFromSuperview();
-        if (!oldLine) {
-          const line = cls("UIView").alloc().initWithFrame_([0, 23.5, 100, 0.5]);
-          line.setTag_(MW_TAG_LINE);
-          line.setUserInteractionEnabled_(false);
-          line.setBackgroundColor_(mwRGBA(1, 1, 1, 0.24));
-          whenGone(line, "removeFromSuperview", 0);
-          parts.titleBar.addSubview_(line);
-        }
-      }
-
-      const hideChrome = cfg.barStyle === "hidden";
-      if (parts.titleLabel) {
-        parts.titleLabel.setHidden_(hideChrome);
-        if (!hideChrome) parts.titleLabel.setAlpha_(cfg.barStyle === "pill" ? 0.85 : 0.95);
-      }
-      if (parts.minBtn) parts.minBtn.setHidden_(hideChrome);
-      if (parts.maxBtn) parts.maxBtn.setHidden_(hideChrome);
-      if (parts.sizeBtn) {
-        parts.sizeBtn.setHidden_(hideChrome);
-        if (!hideChrome) {
-          const ac = mwHexColor(cfg.accentHex, 0.45);
-          if (ac) parts.sizeBtn.setBackgroundColor_(ac);
-        }
-      }
-      if (parts.closeBtn) parts.closeBtn.setAlpha_(hideChrome ? 0.35 : 0.92);
-    } catch (e) { log("MilkyWayPro: titleBar", e); }
-  }
+  try { mwStyleTitleBar(parts, rec, cfg); } catch (e) { log("MilkyWayPro: titleBar", e); }
 
   mwUpdateGeometry(win);
   if (isNew) mwPlayOpenAnim(win, cfg);
@@ -455,10 +551,12 @@ function mwRestoreRecord(rec) {
     wl.setBorderWidth_(o.bw);
     wl.setBorderColor_(o.bc);
     win.setAlpha_(o.alpha);
+    if (o.winBg) win.setBackgroundColor_(o.winBg);
     wl.setShadowOpacity_(o.shOp);
     wl.setShadowRadius_(o.shRad);
     wl.setShadowOffset_(o.shOff);
     wl.setShadowPath_(o.shPath);
+    if (o.shCol) wl.setShadowColor_(o.shCol);
   } catch (e) {}
 
   const parts = mwParts(win);
@@ -478,11 +576,15 @@ function mwRestoreRecord(rec) {
       if (o.tbBg) parts.titleBar.setBackgroundColor_(o.tbBg);
     } catch (e) {}
   }
-  if (parts.titleLabel) { try { parts.titleLabel.setHidden_(o.lblHidden); parts.titleLabel.setAlpha_(o.lblAlpha); } catch (e) {} }
-  if (parts.closeBtn) { try { parts.closeBtn.setAlpha_(o.closeAlpha); } catch (e) {} }
-  if (parts.minBtn) { try { parts.minBtn.setHidden_(o.minHidden); } catch (e) {} }
-  if (parts.maxBtn) { try { parts.maxBtn.setHidden_(o.maxHidden); } catch (e) {} }
-  if (parts.sizeBtn) { try { parts.sizeBtn.setHidden_(o.sizeHidden); } catch (e) {} }
+  if (parts.titleLabel) {
+    try { parts.titleLabel.setHidden_(o.lblHidden); parts.titleLabel.setAlpha_(o.lblAlpha); } catch (e) {}
+    try { if (o.lblColor) parts.titleLabel.setTextColor_(o.lblColor); } catch (e) {}
+    try { parts.titleLabel.setTextAlignment_(o.lblAlign); } catch (e) {}
+  }
+  if (parts.closeBtn) { try { parts.closeBtn.setAlpha_(o.closeAlpha); mwSetBg(parts.closeBtn, o.closeBg); } catch (e) {} }
+  if (parts.minBtn) { try { parts.minBtn.setHidden_(o.minHidden); mwSetBg(parts.minBtn, o.minBg); } catch (e) {} }
+  if (parts.maxBtn) { try { parts.maxBtn.setHidden_(o.maxHidden); mwSetBg(parts.maxBtn, o.maxBg); } catch (e) {} }
+  if (parts.sizeBtn) { try { parts.sizeBtn.setHidden_(o.sizeHidden); mwSetBg(parts.sizeBtn, o.sizeBg); } catch (e) {} }
 }
 
 function mwForgetWindow(win) {
