@@ -1,0 +1,56 @@
+{
+ "name": "jinsb",
+ "description": "Tweaks that come with the app.",
+ "packages": [
+  {
+   "id": "com.alaaya.arcdock",
+   "name": "ArcDock",
+   "version": "1.4",
+   "author": "Alaaaya",
+   "description": "More than four apps in the dock, up to ten, in many shapes and designs: swipe the dock sideways for the rest, pick a motion and a look, haptics, auto-hide and a smart dock.",
+   "section": "Dock",
+   "file": "packages/com.alaaya.arcdock-1.4.json",
+   "sha256": "db8b0b7635d4c6d80f0556949141e8e04abd7293afe90750bc31d99227dfcb82"
+  },
+  {
+   "id": "com.34306.cleardock",
+   "name": "ClearDock",
+   "version": "1.0",
+   "author": "34306",
+   "description": "Removes the glass behind the floating dock (iPhone Duo, iPad), so the icons stand on the wallpaper.",
+   "section": "Dock",
+   "file": "packages/com.34306.cleardock-1.0.json",
+   "sha256": "ef4fb1bab0fc7f9fdd0ba301177c7f56fbb8814021b0f9eed0bb8ac6822cb03d"
+  },
+  {
+   "id": "com.alaaya.dockmotion",
+   "name": "DockMotion",
+   "version": "1.0",
+   "author": "Alaaaya",
+   "description": "The dock moves a little: bob (up and down), pulse (grows a bit) or wobble (tilts). Core Animation on the dock's layer only; nothing is saved, so a respring clears it.",
+   "section": "Dock",
+   "file": "packages/com.alaaya.dockmotion-1.0.json",
+   "sha256": "eed3cc32fcfee9397458e147abec3337d7a901febda96e9edf451aa1179aca78"
+  },
+  {
+   "id": "com.34306.labelfade",
+   "name": "LabelFade",
+   "version": "1.0",
+   "author": "34306",
+   "description": "Fades the names under the home screen icons, down to hidden.",
+   "section": "Home Screen",
+   "file": "packages/com.34306.labelfade-1.0.json",
+   "sha256": "ff2df22d933bb92fa9fa4644ffdf56953b72816ee51323dc6f6b62868ebefce1"
+  },
+  {
+   "id": "com.34306.nopagedots",
+   "name": "NoPageDots",
+   "version": "1.0",
+   "author": "34306",
+   "description": "Hides the page dots of the home screen.",
+   "section": "Home Screen",
+   "file": "packages/com.34306.nopagedots-1.0.json",
+   "sha256": "5dfa94902137ec46532fef7896af092316ed56e10a2e843054d1312bf4a4feec"
+  }
+ ]
+}
