@@ -1,0 +1,110 @@
+{
+  "id": "com.alaaya.islandpets",
+  "name": "IslandPets",
+  "version": "1.0",
+  "author": "Alaaaya",
+  "section": "Dynamic Island",
+  "description": "Cute animated characters (cat, dog, rabbit, snake, ninja, plumber) that hang, walk, jump, sleep and play around the Dynamic Island, and optionally roam the home screen and hop on app icons. Core Animation driven, battery saver. · شخصيات متحركة لطيفة (قطة، كلب، أرنب، ثعبان، نينجا، سبّاك) تتعلق وتمشي وتقفز وتنام وتلعب حول جزيرة الديناميكية، واختياريًا تتجول في الشاشة الرئيسية وتقفز على أيقونات التطبيقات. حركة عبر Core Animation مع وضع توفير البطارية.",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Turn on · تشغيل",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "character",
+      "title": "Character · الشخصية",
+      "kind": "choice",
+      "default": "all · الكل",
+      "options": [
+        "all · الكل",
+        "cat · قطة",
+        "dog · كلب",
+        "rabbit · أرنب",
+        "snake · ثعبان",
+        "ninja · نينجا",
+        "plumber · سبّاك"
+      ]
+    },
+    {
+      "key": "count",
+      "title": "Characters on screen · عدد الشخصيات",
+      "kind": "slider",
+      "default": 1,
+      "min": 1,
+      "max": 3,
+      "step": 1
+    },
+    {
+      "key": "size",
+      "title": "Size · الحجم",
+      "kind": "slider",
+      "default": 1,
+      "min": 0.6,
+      "max": 1.6,
+      "step": 0.1
+    },
+    {
+      "key": "speed",
+      "title": "Speed · السرعة",
+      "kind": "slider",
+      "default": 1,
+      "min": 0.5,
+      "max": 2,
+      "step": 0.1
+    },
+    {
+      "key": "onHome",
+      "title": "Show on home screen · إظهار بالهوم",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "onLock",
+      "title": "Show on lock screen · إظهار بشاشة القفل",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "onApps",
+      "title": "Show over apps · إظهار فوق التطبيقات",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "roam",
+      "title": "Roam whole screen · اللعب على كل الشاشة",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "batterySaver",
+      "title": "Battery saver (pause in Low Power Mode or screen off) · توفير البطارية (إيقاف مؤقت بتوفير الطاقة أو والشاشة مطفية)",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "islandOffsetX",
+      "title": "Island offset X (pt) · إزاحة الجزيرة أفقيًا",
+      "kind": "slider",
+      "default": 0,
+      "min": -60,
+      "max": 60,
+      "step": 1
+    },
+    {
+      "key": "islandOffsetY",
+      "title": "Island offset Y (pt) · إزاحة الجزيرة عموديًا",
+      "kind": "slider",
+      "default": 0,
+      "min": -30,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "kind": "note",
+      "title": "Characters change what they do every few seconds. With “Roam whole screen” on, they can jump from the island onto home screen icons, hop between icons and walk along the dock before climbing back. Turn IslandPets off to remove them.\nالشخصيات تغيّر حركتها كل كم ثانية. لما يكون “اللعب على كل الشاشة” شغال، بتنط من الجزيرة على أيقونات الهوم وبتنطط بينها وبتمشي على الدوك قبل ما ترجع تطلع للجزيرة. طفي IslandPets لحتى يختفوا."
+    }
+  ]
+}
