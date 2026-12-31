@@ -2,6 +2,16 @@
 // so a respring clears it. Shape/look values come from the prefs (package.json).
 const KEY = "alaaya.arcdock";
 
+// 1.10: "Icon shape" options are shown as bilingual text (the menu shows the stored option text itself),
+// so map them back to the keys below. Plain English values work too.
+const AD_ICON_MASKS = { "system · عادي": "none", "circle · دائري": "circle", "rounded · مربع مستدير": "rounded", "square · مربع": "square",
+  "circle": "circle", "rounded": "rounded", "square": "square" };
+function adIconMaskPref() {
+  const v = pref("iconMask");
+  if (v === undefined || v === null) return "none";
+  return AD_ICON_MASKS[String(v).trim()] || "none";
+}
+
 function docks() {
   const out = [];
   for (const name of ["SBDockView", "SBFloatingDockView"]) {
@@ -432,6 +442,115 @@ function adScan() {
   if (!found.length) log('ArcDock icons: dock list not found (' + lists.length + ' lists)');
   return found;
 }
+
+// 1.10: icon silhouette (Icon shape) + icon fade, on the icon image view only, so labels and badges stay.
+// Originals are saved the first time ArcDock touches an image view and put back when the pref returns to
+// none / 1.0, when ArcDock is turned off, or when the icon leaves the dock. Re-applied every adUpdate pass.
+let adStyled = [];      // { view, radius, masks, curve, mask, alpha }
+let adSwitchOn = true;  // the ArcDock switch in the Tweaks tab
+let adStyleLogged = false;
+
+function adImageViewOf(icon) {
+  for (const name of ["iconImageView", "_iconImageView", "currentImageView"]) {
+    try {
+      if (!icon.respondsToSelector_(name)) continue;
+      const v = icon.call(name);
+      if (v && v.respondsToSelector_("layer")) return v;
+    } catch (e) {}
+  }
+  try {
+    for (const s of icon.subviews() || []) {
+      const n = String(s.class());
+      if (/IconImage/i.test(n) && !/Badge/i.test(n)) return s;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function adDockIconViews() {
+  const out = [];
+  const add = (v) => { try { if (!out.some(x => x.isEqual_(v))) out.push(v); } catch (e) {} };
+  for (const st of adStates) {
+    try { for (const v of st.list.subviews() || []) { try { if (v.isKindOfClass_("SBIconView")) add(v); } catch (e) {} } } catch (e) {}
+  }
+  for (const v of dockIcons()) add(v);
+  return out;
+}
+
+function adRememberStyle(view) {
+  const old = adStyled.find(e => e.view.isEqual_(view));
+  if (old) return old;
+  const l = view.layer();
+  const e = { view, radius: 0, masks: false, curve: null, mask: null, alpha: 1 };
+  try { e.radius = Number(l.cornerRadius()) || 0; } catch (err) {}
+  try { e.masks = !!l.masksToBounds(); } catch (err) {}
+  try { if (l.respondsToSelector_("cornerCurve")) { const c = l.cornerCurve(); if (c) e.curve = String(c); } } catch (err) {}
+  try { const m = l.mask(); if (m) e.mask = m; } catch (err) {}
+  try { const a = Number(view.alpha()); if (Number.isFinite(a)) e.alpha = a; } catch (err) {}
+  adStyled.push(e);
+  return e;
+}
+
+function adRestoreStyle(e) {
+  try {
+    const l = e.view.layer();
+    l.setCornerRadius_(e.radius);
+    l.setMasksToBounds_(e.masks);
+    if (e.curve) try { l.setCornerCurve_(e.curve); } catch (err) {}
+    try { const m = l.mask(); if ((m ? true : false) !== (e.mask ? true : false)) l.setMask_(e.mask); } catch (err) {}
+  } catch (err) {}
+  try { if (Math.abs(Number(e.view.alpha()) - e.alpha) > 0.005) e.view.setAlpha_(e.alpha); } catch (err) {}
+}
+
+function adApplyIconStyle() {
+  const live = adSwitchOn && !!pref("enabled");
+  let shape = live ? adIconMaskPref() : "none";
+  if (shape !== "circle" && shape !== "rounded" && shape !== "square") shape = "none";
+  let fade = live ? adNum(pref("iconFade"), 1) : 1;
+  fade = Math.max(0.3, Math.min(1, fade));
+  const wantMask = shape !== "none", wantFade = fade < 0.995;
+  const styled = [];
+  if (wantMask || wantFade) {
+    for (const icon of adDockIconViews()) {
+      const img = adImageViewOf(icon);
+      if (!img) {
+        if (!adStyleLogged) { adStyleLogged = true; log("ArcDock: icon image view not found on", String(icon.class())); }
+        continue;
+      }
+      try {
+        const e = adRememberStyle(img);
+        styled.push(e);
+        const l = img.layer();
+        if (wantMask) {
+          const b = img.bounds(), side = Math.min(Number(b[2]) || 0, Number(b[3]) || 0);
+          if (side > 1) {
+            const r = shape === "circle" ? side / 2 : shape === "rounded" ? side * 0.26 : 0;
+            // the system squircle is a mask on the image layer; drop it so our clip is the one that shows
+            try { if (l.mask()) l.setMask_(null); } catch (err) {}
+            if (Math.abs(Number(l.cornerRadius()) - r) > 0.01) l.setCornerRadius_(r);
+            if (!l.masksToBounds()) l.setMasksToBounds_(true);
+            if (e.curve) try { l.setCornerCurve_("circular"); } catch (err) {}
+          }
+        } else {
+          l.setCornerRadius_(e.radius);
+          l.setMasksToBounds_(e.masks);
+          if (e.curve) try { l.setCornerCurve_(e.curve); } catch (err) {}
+          try { const m = l.mask(); if ((m ? true : false) !== (e.mask ? true : false)) l.setMask_(e.mask); } catch (err) {}
+        }
+        const a = wantFade ? fade : e.alpha;
+        if (Math.abs(Number(img.alpha()) - a) > 0.005) img.setAlpha_(a);
+      } catch (err) { log("ArcDock: icon style", err); }
+    }
+  }
+  // put back every image view we styled before but no longer style (pref back to default, disabled, or gone)
+  const keep = [];
+  for (const e of adStyled) {
+    if (styled.some(x => x.view.isEqual_(e.view))) { keep.push(e); continue; }
+    adRestoreStyle(e);
+  }
+  adStyled = keep;
+}
+
 function adUpdate() {
   const now = Date.now(), next = [];
   const enabled = !!pref('enabled');
@@ -451,6 +570,7 @@ function adUpdate() {
     if (t.length === 6 && e.t && t.every((v, k) => Math.abs(v - e.t[k]) < 0.0001)) e.view.setTransform_([1, 0, 0, 1, 0, 0]);
   } catch (err) {}
   adScaled = next;
+  try { adApplyIconStyle(); } catch (e) { log('ArcDock: icon style ' + e); }
 }
 function adCopy(source, orig) {
   const copy = orig();
@@ -469,7 +589,7 @@ function adCopy(source, orig) {
 try { hook('SBIconListModel', 'copyWithZone:', adCopy); } catch (e) { log('ArcDock icons: hook ' + e); }
 function adConfigure() { adOn = !!pref('iconsOn') && !!pref('enabled'); adNextScan = 0; adUpdate(); }
 onPrefs(adConfigure);
-onSwitch(on => { adOn = on && !!pref('iconsOn'); adNextScan = 0; adUpdate(); });
+onSwitch(on => { adSwitchOn = on; adOn = on && !!pref('iconsOn'); adNextScan = 0; adUpdate(); });
 every(3, () => { if (adOn || !!pref('enabled')) adUpdate(); });
 adOn = !!pref('iconsOn') && !!pref('enabled');
 adUpdate();

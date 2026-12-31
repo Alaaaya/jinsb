@@ -1,26 +1,26 @@
 {
   "id": "com.alaaya.arcdock",
   "name": "ArcDock",
-  "version": "1.9",
+  "version": "1.10",
   "author": "Alaaaya",
   "section": "Dock",
   "description": "Crash-safe slim build: the stable ArcDock 1.4 dock. More than four apps in the dock, up to ten, in several shapes and looks, with swipe and motion.",
   "prefs": [
     {
       "key": "enabled",
-      "title": "Turn on",
+      "title": "Turn on · تشغيل",
       "kind": "switch",
       "default": true
     },
     {
       "key": "iconsOn",
-      "title": "More icons in the dock",
+      "title": "More icons in the dock · أيقونات أكثر في الدوك",
       "kind": "switch",
       "default": true
     },
     {
       "key": "icons",
-      "title": "Icons",
+      "title": "Icons · عدد الأيقونات",
       "kind": "slider",
       "default": 10,
       "min": 4,
@@ -29,7 +29,7 @@
     },
     {
       "key": "shape",
-      "title": "Shape",
+      "title": "Shape · شكل الدوك",
       "kind": "choice",
       "default": "bar",
       "options": [
@@ -45,7 +45,7 @@
     },
     {
       "key": "arcDeg",
-      "title": "Arc (degrees)",
+      "title": "Arc (degrees) · القوس (درجات)",
       "kind": "slider",
       "default": 6,
       "min": 1,
@@ -54,7 +54,7 @@
     },
     {
       "key": "iconScale",
-      "title": "Centre icon scale",
+      "title": "Centre icon scale · تكبير الأيقونة الوسطى",
       "kind": "slider",
       "default": 1.0,
       "min": 1.0,
@@ -63,7 +63,7 @@
     },
     {
       "key": "allIconScale",
-      "title": "All icon size",
+      "title": "All icon size · حجم كل الأيقونات",
       "kind": "slider",
       "default": 1.0,
       "min": 0.6,
@@ -72,7 +72,7 @@
     },
     {
       "key": "iconSpacing",
-      "title": "Icon spacing (pt)",
+      "title": "Icon spacing (pt) · تباعد الأيقونات",
       "kind": "slider",
       "default": 0,
       "min": -6,
@@ -80,8 +80,29 @@
       "step": 1
     },
     {
+      "key": "iconMask",
+      "title": "Icon shape · شكل الأيقونة",
+      "kind": "choice",
+      "default": "system · عادي",
+      "options": [
+        "system · عادي",
+        "circle · دائري",
+        "rounded · مربع مستدير",
+        "square · مربع"
+      ]
+    },
+    {
+      "key": "iconFade",
+      "title": "Icon fade (opacity) · تلاشي الأيقونات",
+      "kind": "slider",
+      "default": 1.0,
+      "min": 0.3,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
       "key": "backgroundMode",
-      "title": "Dock background",
+      "title": "Dock background · خلفية الدوك",
       "kind": "choice",
       "default": "glass",
       "options": [
@@ -94,19 +115,19 @@
     },
     {
       "key": "bgColor",
-      "title": "Colour (hex RRGGBBAA)",
+      "title": "Colour (hex RRGGBBAA) · اللون",
       "kind": "text",
       "default": "202020CC"
     },
     {
       "key": "bgColor2",
-      "title": "Gradient end (hex RRGGBBAA)",
+      "title": "Gradient end (hex RRGGBBAA) · نهاية التدرج",
       "kind": "text",
       "default": "404040CC"
     },
     {
       "key": "cornerRadius",
-      "title": "Corner radius (pt)",
+      "title": "Corner radius (pt) · استدارة الزوايا",
       "kind": "slider",
       "default": 0,
       "min": 0,
@@ -115,25 +136,25 @@
     },
     {
       "key": "shadowOn",
-      "title": "Shadow / glow",
+      "title": "Shadow / glow · ظل / توهج",
       "kind": "switch",
       "default": false
     },
     {
       "key": "hideLabels",
-      "title": "Hide icon names",
+      "title": "Hide icon names · إخفاء أسماء الأيقونات",
       "kind": "switch",
       "default": false
     },
     {
       "key": "hidePageDots",
-      "title": "Hide page dots",
+      "title": "Hide page dots · إخفاء نقاط الصفحات",
       "kind": "switch",
       "default": false
     },
     {
       "key": "motion",
-      "title": "Motion",
+      "title": "Motion · الحركة",
       "kind": "choice",
       "default": "bob",
       "options": [
@@ -149,7 +170,7 @@
     },
     {
       "key": "duration",
-      "title": "Duration (seconds)",
+      "title": "Duration (seconds) · المدة (ثوانٍ)",
       "kind": "slider",
       "default": 0.9,
       "min": 0.4,
@@ -158,7 +179,7 @@
     },
     {
       "key": "amplitude",
-      "title": "Amplitude",
+      "title": "Amplitude · شدة الحركة",
       "kind": "slider",
       "default": 8,
       "min": 1,
@@ -167,7 +188,7 @@
     },
     {
       "kind": "note",
-      "title": "Swipe the dock sideways with a finger to reach the icons that don't fit; it snaps to the nearest spot. Shapes and looks are applied to the dock view's layer; the irregular ones (arc, fan, stack3d, radial) are experimental."
+      "title": "Swipe the dock sideways with a finger to reach the icons that don't fit; it snaps to the nearest spot. The irregular shapes (arc, fan, stack3d, radial) are experimental. Icon shape: system · عادي = the normal look. Icon fade: 1 = no fade.\nاسحب الدوك بإصبعك يمين أو يسار لتصل للأيقونات اللي ما بتبين، وبيوقف عند أقرب مكان. أشكال الدوك غير المنتظمة (قوس، مروحة، ثلاثي الأبعاد، شعاعي) تجريبية. شكل الأيقونة: system · عادي = الشكل العادي. تلاشي الأيقونات: 1 = بدون تلاشي."
     }
   ]
 }
