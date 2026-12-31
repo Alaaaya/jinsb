@@ -1,7 +1,7 @@
 {
   "id": "com.alaaya.arcdock",
   "name": "ArcDock",
-  "version": "1.5",
+  "version": "1.6",
   "author": "Alaaaya",
   "section": "Dock",
   "description": "More than four apps in the dock, up to ten, in many shapes and designs: swipe the dock sideways for the rest, pick a motion and a look, haptics, auto-hide and a smart dock.",
@@ -56,7 +56,7 @@
       "key": "iconScale",
       "title": "Centre icon scale",
       "kind": "slider",
-      "default": 1,
+      "default": 1.0,
       "min": 1,
       "max": 1.4,
       "step": 0.05
@@ -67,7 +67,7 @@
       "kind": "slider",
       "default": 0,
       "min": 0,
-      "max": 120,
+      "max": 40,
       "step": 4
     },
     {

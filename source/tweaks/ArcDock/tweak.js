@@ -1,21 +1,6 @@
-// ArcDock 1.5 - dock look, widgets, auto-hide, smart dock, motions, and 4..10 icons.
-// Core Animation, CALayer, and lightweight UIView overlays on SpringBoard's dock; nothing saved,
-// so a respring clears it. All options come from package.json prefs.
+// ArcDock 1.6 - stable 1.4 dock layout, with 1.5 extras off unless enabled. Core Animation and CALayer properties on the dock view; nothing saved,
+// so a respring clears it. Shape/look values come from the prefs (package.json).
 const KEY = "alaaya.arcdock";
-const GRAD = "alaaya.arcdock.gradient";
-const EQ_KEY = "alaaya.arcdock.eq";
-const OPEN_KEY = "alaaya.arcdock.openbounce";
-const NOTIFY_KEY = "alaaya.arcdock.notifypulse";
-
-// View tags for lightweight ArcDock subviews (removed cleanly when pref or tweak turns off)
-const TAG_SEARCH  = 88041;
-const TAG_CLOCK   = 88042;
-const TAG_WEATHER = 88043;
-const TAG_BATTERY = 88044;
-const TAG_LIBRARY = 88045;
-const TAG_BLUR    = 88046;
-const TAG_SMART   = 88047;
-const WIDGET_TAGS = [TAG_SEARCH, TAG_CLOCK, TAG_WEATHER, TAG_BATTERY, TAG_LIBRARY];
 
 function docks() {
   const out = [];
@@ -32,10 +17,6 @@ function hexColor(hex, alpha) {
     const a = s.length >= 8 ? parseInt(s.substr(6, 2), 16) / 255 : alpha;
     return cls("UIColor").colorWithRed_green_blue_alpha_(r, g, b, a);
   } catch (e) { return null; }
-}
-
-function cgColor(c) {
-  try { return c ? c.CGColor() : null; } catch (e) { return c; }
 }
 
 function descendants(view) {
@@ -71,6 +52,28 @@ function platesOf(dock) {
   return out;
 }
 
+const GRAD = "alaaya.arcdock.gradient";
+
+const EQ_KEY = "alaaya.arcdock.eq";
+const OPEN_KEY = "alaaya.arcdock.openbounce";
+const NOTIFY_KEY = "alaaya.arcdock.notifypulse";
+
+// View tags for lightweight ArcDock subviews (removed cleanly when pref or tweak turns off)
+const TAG_SEARCH  = 88041;
+const TAG_CLOCK   = 88042;
+const TAG_WEATHER = 88043;
+const TAG_BATTERY = 88044;
+const TAG_LIBRARY = 88045;
+const TAG_BLUR    = 88046;
+const TAG_SMART   = 88047;
+const WIDGET_TAGS = [TAG_SEARCH, TAG_CLOCK, TAG_WEATHER, TAG_BATTERY, TAG_LIBRARY];
+const DOCK_HEIGHT_MAX = 40;
+let adAppliedDockHeight = 0;
+
+function cgColor(c) {
+  try { return c ? c.CGColor() : null; } catch (e) { return c; }
+}
+
 function findTagged(parent, tag) {
   try {
     const subs = parent.subviews() || [];
@@ -84,6 +87,91 @@ function findTagged(parent, tag) {
 function removeTagged(parent, tag) {
   const v = findTagged(parent, tag);
   if (v) try { v.removeFromSuperview(); } catch (e) {}
+}
+
+function frameClose(a, b) {
+  if (!a || !b || a.length < 4 || b.length < 4) return false;
+  for (let i = 0; i < 4; i++) if (Math.abs(a[i] - b[i]) > 0.6) return false;
+  return true;
+}
+
+// ---- dockHeight: 0 is a no-op. Never recapture a frame we already enlarged. Capped at 40pt. ----
+const dockBaseFrames = [];
+
+function getBaseFrame(dock) {
+  let entry = dockBaseFrames.find(e => { try { return e.dock.isEqual_(dock); } catch (err) { return false; } });
+  const cur = dock.frame();
+  if (!entry) {
+    entry = { dock, base: cur.slice(), appliedDh: 0, applied: null };
+    dockBaseFrames.push(entry);
+    if (dockBaseFrames.length > 8) dockBaseFrames.shift();
+    return entry;
+  }
+  const ours = entry.applied && frameClose(cur, entry.applied);
+  const base = frameClose(cur, entry.base);
+  if (!ours && !base && Math.abs(cur[2] - entry.base[2]) > 2) {
+    // SpringBoard changed the dock width (rotation / geometry). Recapture only if this is not our frame.
+    entry.base = cur.slice();
+    entry.appliedDh = 0;
+    entry.applied = null;
+  }
+  return entry;
+}
+
+function applyDockHeight(dock, on) {
+  try {
+    let want = 0;
+    if (on) {
+      const raw = Number(pref("dockHeight"));
+      if (raw > 0) want = Math.min(DOCK_HEIGHT_MAX, raw);
+    }
+    const entry = getBaseFrame(dock);
+    if (want === 0) {
+      if (entry.appliedDh !== 0) {
+        const cur = dock.frame();
+        if (!frameClose(cur, entry.base)) dock.setFrame_(entry.base);
+        entry.appliedDh = 0;
+        entry.applied = null;
+      }
+      adAppliedDockHeight = 0;
+      return;
+    }
+    const b = entry.base;
+    const target = [b[0], b[1] - want, b[2], b[3] + want];
+    const cur = dock.frame();
+    if (!frameClose(cur, target)) dock.setFrame_(target);
+    entry.appliedDh = want;
+    entry.applied = target.slice();
+    adAppliedDockHeight = want;
+  } catch (e) { log("ArcDock: dockHeight", e); }
+}
+
+let blurAdded = false;
+function applyBlur(dock, on) {
+  try {
+    const want = on && !!pref("blurOn");
+    if (!want) {
+      if (!blurAdded) return;
+      const blur = findTagged(dock, TAG_BLUR);
+      if (blur) blur.removeFromSuperview();
+      return;
+    }
+    let blur = findTagged(dock, TAG_BLUR);
+    if (!blur) {
+      let eff = null;
+      try { eff = cls("UIBlurEffect").effectWithStyle_(8); } catch (e) {}
+      if (!eff) try { eff = cls("UIBlurEffect").effectWithStyle_(2); } catch (e) {}
+      if (!eff) return;
+      blur = cls("UIVisualEffectView").alloc().initWithEffect_(eff);
+      blur.setTag_(TAG_BLUR);
+      blur.setUserInteractionEnabled_(false);
+      whenGone(blur, "removeFromSuperview", 0);
+      dock.insertSubview_atIndex_(blur, 0);
+    }
+    blurAdded = true;
+    const b = dock.bounds();
+    blur.setFrame_(b);
+  } catch (e) { log("ArcDock: blur", e); }
 }
 
 function removeGradient(dock) {
@@ -104,7 +192,8 @@ function paintGradient(dock) {
     g.setFrame_(b);
     const c1 = hexColor(pref("bgColor"), 0.85);
     const c2 = hexColor(pref("bgColor2"), 0.85);
-    if (c1 && c2) g.setColors_([cgColor(c1), cgColor(c2)]);
+    const cg = (c) => { try { return c.CGColor(); } catch (e) { return c; } };
+    if (c1 && c2) g.setColors_([cg(c1), cg(c2)]);
     g.setStartPoint_([0, 0.5]);
     g.setEndPoint_([1, 0.5]);
     dock.layer().insertSublayer_atIndex_(g, 0);
@@ -120,71 +209,10 @@ function setPlateAlpha(dock, alpha) {
   }
 }
 
-// ---- dockHeight tracking (stores each dock's original frame so we never drift) ----
-const dockBaseFrames = [];
-
-function getBaseFrame(dock) {
-  let entry = dockBaseFrames.find(e => { try { return e.dock.isEqual_(dock); } catch (err) { return false; } });
-  const cur = dock.frame();
-  if (!entry) {
-    entry = { dock, base: cur.slice(), appliedDh: 0 };
-    dockBaseFrames.push(entry);
-    if (dockBaseFrames.length > 8) dockBaseFrames.shift();
-  } else if (Math.abs(cur[2] - entry.base[2]) > 2) {
-    // Orientation or geometry changed by SpringBoard; re-capture base frame
-    entry.base = cur.slice();
-    entry.appliedDh = 0;
-  }
-  return entry;
-}
-
-function applyDockHeight(dock, on) {
-  try {
-    const want = on ? Math.max(0, Math.min(120, Number(pref("dockHeight")) || 0)) : 0;
-    const entry = getBaseFrame(dock);
-    if (want === entry.appliedDh && want === 0) return;
-    const b = entry.base;
-    const target = [b[0], b[1] - want, b[2], b[3] + want];
-    const cur = dock.frame();
-    if (Math.abs(cur[1] - target[1]) > 0.5 || Math.abs(cur[3] - target[3]) > 0.5) {
-      dock.setFrame_(target);
-    }
-    entry.appliedDh = want;
-  } catch (e) { log("ArcDock: dockHeight", e); }
-}
-
-// ---- blurOn (real UIVisualEffectView backdrop on the dock) ----
-function applyBlur(dock, on, radius) {
-  try {
-    const want = on && !!pref("blurOn");
-    let blur = findTagged(dock, TAG_BLUR);
-    if (!want) {
-      if (blur) blur.removeFromSuperview();
-      return;
-    }
-    if (!blur) {
-      let eff = null;
-      try { eff = cls("UIBlurEffect").effectWithStyle_(8); } catch (e) {}
-      if (!eff) try { eff = cls("UIBlurEffect").effectWithStyle_(2); } catch (e) {}
-      if (!eff) return;
-      blur = cls("UIVisualEffectView").alloc().initWithEffect_(eff);
-      blur.setTag_(TAG_BLUR);
-      blur.setUserInteractionEnabled_(false);
-      whenGone(blur, "removeFromSuperview", 0);
-      dock.insertSubview_atIndex_(blur, 0);
-    }
-    const b = dock.bounds();
-    blur.setFrame_(b);
-    blur.layer().setCornerRadius_(radius);
-    blur.layer().setMasksToBounds_(true);
-  } catch (e) { log("ArcDock: blur", e); }
-}
-
 function applyLook(dock) {
   try {
     const on = !!pref("enabled");
     applyDockHeight(dock, on);
-
     const layer = dock.layer();
     const shape = String(pref("shape") || "bar");
     let radius = Number(pref("cornerRadius")) || 0;
@@ -237,7 +265,10 @@ function applyLook(dock) {
       if (c) layer.setBackgroundColor_(c);
     }
 
-    applyBlur(dock, on, radius);
+    if (on && !!pref("blurOn") && bg !== "clear") {
+      setPlateAlpha(dock, bg === "glass" ? 1 : 0.55);
+    }
+    applyBlur(dock, on);
 
     if (on && !!pref("shadowOn")) {
       layer.setShadowOpacity_(0.35);
@@ -252,13 +283,16 @@ function applyLook(dock) {
 
 function clearDock(dock) { try { dock.layer().removeAnimationForKey_(KEY); } catch (e) {} }
 
+let eqActive = false;
 function clearEqualizer() {
+  eqActive = false;
   for (const v of dockIcons()) {
     try { v.layer().removeAnimationForKey_(EQ_KEY); } catch (e) {}
   }
 }
 
 function applyEqualizer(duration, amplitude) {
+  eqActive = true;
   const icons = dockIcons();
   if (!icons.length) return;
   icons.sort((a, b) => {
@@ -396,6 +430,7 @@ function ensurePill(dock, tag) {
   return lbl;
 }
 
+let widgetsAdded = false;
 function applyWidgets() {
   const on = !!pref("enabled");
   const wantSearch  = on && !!pref("showSearch");
@@ -408,12 +443,15 @@ function applyWidgets() {
   const clockText = wantClock ? formatClock() : "";
   const batInfo = wantBattery ? readBatteryInfo() : null;
 
+  if (!any && !widgetsAdded) return;
+  if (any) widgetsAdded = true;
   for (const dock of docks()) {
     try {
       if (!any) {
         for (const t of WIDGET_TAGS) removeTagged(dock, t);
         continue;
       }
+      widgetsAdded = true;
       const specs = [];
       if (wantSearch)  specs.push({ tag: TAG_SEARCH,  text: "⌕ Search", w: 66, border: null });
       else removeTagged(dock, TAG_SEARCH);
@@ -446,6 +484,7 @@ function applyWidgets() {
       }
     } catch (e) { log("ArcDock: widgets", e); }
   }
+  if (!any) widgetsAdded = false;
 }
 
 function flashPill(pill) {
@@ -615,6 +654,8 @@ function isGameFrontmost() {
 
 function applyVisibility() {
   const on = !!pref("enabled");
+  const wantsHide = on && (!!pref("autoHide") || !!pref("hideWithKeyboard") || !!pref("hideInGames"));
+  if (!wantsHide && !visHidden) return;
   if (!on) {
     if (visHidden) {
       visHidden = false;
@@ -679,16 +720,20 @@ function timeOfDayScore(bid) {
   return 0;
 }
 
+let smartAdded = false;
 function applySmartDock() {
   const on = !!pref("enabled");
   const smart = on && !!pref("smartOn");
   const useRecents = smart && !!pref("recentApps");
   const useTime = smart && !!pref("timeSuggestions");
+  if ((!smart || (!useRecents && !useTime)) && !smartAdded) return;
   const icons = dockIcons();
   if (!smart || (!useRecents && !useTime)) {
     for (const v of icons) removeTagged(v, TAG_SMART);
+    smartAdded = false;
     return;
   }
+  smartAdded = true;
   const scored = icons.map(v => {
     const bid = iconBundleId(v);
     let score = 0;
@@ -752,9 +797,18 @@ function triggerNotifyPulse(iconView) {
 }
 
 // ---- Hooks for touches, auto-hide wake, app launch, and notifications ----
+// Installed only after one of the features that needs them is turned on.
+let featureHooksInstalled = false;
+function featureHooksWanted() {
+  if (!pref("enabled")) return false;
+  return !!(pref("showSearch") || pref("appLibraryButton") || pref("autoHide") || pref("hideWithKeyboard") || pref("hideInGames") || pref("bounceOnOpen") || pref("pulseOnNotify") || (pref("smartOn") && (pref("recentApps") || pref("timeSuggestions"))));
+}
+function ensureFeatureHooks() {
+  if (featureHooksInstalled || !featureHooksWanted()) return;
+  featureHooksInstalled = true;
 try {
   hook("SBDockView", "touchesBegan:withEvent:", (self, orig, touches, ev) => {
-    wakeDock();
+    if (pref("enabled") && (pref("autoHide") || pref("hideWithKeyboard") || pref("hideInGames"))) wakeDock();
     return orig();
   });
 } catch (e) { log("ArcDock: hook SBDockView touchesBegan", e); }
@@ -794,7 +848,7 @@ for (const clsName of ["SBIconController", "SBHIconManager"]) {
       wakeDock();
       try {
         if (iconView) {
-          recordAppLaunch(iconView);
+          if (pref("enabled") && pref("smartOn") && (pref("recentApps") || pref("timeSuggestions"))) recordAppLaunch(iconView);
           if (pref("enabled") && pref("bounceOnOpen")) triggerOpenBounce(iconView);
         }
       } catch (e) {}
@@ -833,6 +887,8 @@ try {
   });
 } catch (e) {}
 
+}
+
 let applied = "";
 
 function apply() {
@@ -852,9 +908,8 @@ function apply() {
     }
     if (changed || !dock.layer().animationForKey_(KEY)) addDock(dock, motion, duration, amplitude);
   }
-  if (changed) clearEqualizer();
   if (on && motion === "equalizer") applyEqualizer(duration, amplitude);
-  else clearEqualizer();
+  else if (eqActive) clearEqualizer();
 
   applyLabels();
   applyDots();
@@ -862,6 +917,7 @@ function apply() {
   applyWidgets();
   applySmartDock();
   applyVisibility();
+  ensureFeatureHooks();
   try { if (adOn || !!pref("enabled")) adUpdate(); } catch (e) {}
 }
 
@@ -895,8 +951,8 @@ let labelHidden = false, dotsHidden = false;
 apply();
 onPrefs(apply);
 onSwitch(state => { active = state; applied = ""; apply(); });
-every(2, () => { if (active) apply(); });      // a dock that was made later + visibility check
-every(10, () => { if (active && pref("enabled") && (pref("showClock") || pref("showBattery"))) applyWidgets(); });
+every(2, () => { if (active) apply(); });      // a dock that was made later
+
 
 // ---- more than four icons in the dock (4..10) ----
 // The method DockPlus (Lober26) uses: the list's layout numbers (portrait/landscape, the active and the
@@ -924,10 +980,19 @@ function adConfigs(list) {
   }
   return out;
 }
+function adDockIsVertical(w, h) {
+  // dockHeight grows the dock. Do not treat that extra height as a vertical dock,
+  // which would put the icons into one column (the "rows" overlap).
+  if (h > w && adAppliedDockHeight > 0 && (h - adAppliedDockHeight) <= w) return false;
+  return h > w;
+}
 function adRelayout(list, n) {
   if (list.respondsToSelector_('setVisibleColumnRange:visibleRowRange:')) {
     const b = list.bounds(), w = b[2], h = b[3];
-    if (w > 0 && h > 0) list.setVisibleColumnRange_visibleRowRange_([0, w >= h ? n : 1], [0, h > w ? n : 1]);
+    if (w > 0 && h > 0) {
+      const vertical = adDockIsVertical(w, h);
+      list.setVisibleColumnRange_visibleRowRange_([0, vertical ? 1 : n], [0, vertical ? n : 1]);
+    }
   }
   list.setIconsNeedLayout();
   list.layoutIconsNow();
@@ -999,7 +1064,7 @@ function adPlace(view, s, rot, dx, dy) {
   view.setTransform_([s * c, s * sn, -s * sn, s * c, dx, dy]);
 }
 function adFit(list, n, next) {
-  const b = list.bounds(), w = b[2], h = b[3], vertical = h > w;
+  const b = list.bounds(), w = b[2], h = b[3], vertical = adDockIsVertical(w, h);
   if (!(w > 0 && h > 0)) return;
   const icons = list.subviews().filter(v => v.isKindOfClass_('SBIconView'));
   if (!icons.length) return;
@@ -1048,6 +1113,7 @@ function adUpdate() {
     if (adOn || enabled) adFit(st.list, want, next);
   } catch (e) { log('ArcDock icons: ' + e); }
   for (const e of adScaled) try {
+    if (next.some(n => { try { return n.view.isEqual_(e.view); } catch (err) { return false; } })) continue;
     const t = e.view.transform();
     if (t.length === 6 && e.t && t.every((v, k) => Math.abs(v - e.t[k]) < 0.0001)) e.view.setTransform_([1, 0, 0, 1, 0, 0]);
   } catch (err) {}
