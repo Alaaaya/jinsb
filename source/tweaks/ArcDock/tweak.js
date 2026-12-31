@@ -337,11 +337,16 @@ function adTransformMatches(t, s) {
 function shapeAt(shape, deg, i, n) {
   const half = (n - 1) / 2, u = half ? (i - half) / half : 0;
   const rad = deg * Math.PI / 180;
-  if (shape === 'arc') return [u * rad, 0, -Math.abs(u) * deg * 1.6, 1];
-  if (shape === 'fan') return [u * rad * 1.8, 0, -(1 - Math.abs(u)) * deg * 0.8, 1];
-  if (shape === 'radial') { const a = u * rad * 2; return [a, Math.sin(a) * deg * 3, -(1 - Math.cos(a)) * deg * 3, 1]; }
-  if (shape === 'stack3d') return [u * rad * 1.5, 0, -(1 - Math.abs(u)) * 14, 0.92];
-  if (shape === 'grid25') return [0, 0, (i % 2) ? 16 : -16, 0.86];
+  // 1.9: stronger, clearly different offsets at the default arcDeg (6) so each shape is visible
+  // on a 10-icon bar. Vertical offsets stay within ~20pt so icons stay inside the dock.
+  if (shape === 'arc') return [u * rad * 1.6, 0, -Math.abs(u) * Math.max(16, deg * 2.2), 1];
+  if (shape === 'fan') return [u * rad * 2.6, 0, -(1 - Math.abs(u)) * Math.max(14, deg * 1.8), 1];
+  if (shape === 'radial') {
+    const a = u * Math.max(rad * 4, 30 * Math.PI / 180);
+    return [a, Math.sin(a) * 24, -Math.abs(u) * 12, 0.94];
+  }
+  if (shape === 'stack3d') return [u * rad * 2.2, -u * 5, -(1 - Math.abs(u)) * 20, 0.82 + 0.18 * (1 - Math.abs(u))];
+  if (shape === 'grid25') return [0, 0, (i % 2) ? 17 : -17, 0.82];
   return [0, 0, 0, 1];
 }
 function adPlace(view, s, rot, dx, dy) {
@@ -379,7 +384,10 @@ function adFit(list, n, next) {
     const old = adScaled.find(e => e.view.isEqual_(view));
     const t = view.transform();
     const same = (arr) => t.length === 6 && arr && t.every((v, k) => Math.abs(v - arr[k]) < 0.0001);
-    const writable = !(!adTransformMatches(t, 1) && !(old && same(old.t)));
+    // 1.9: always re-apply our absolute transform. The old guard skipped an icon whenever its
+    // transform was neither identity nor exactly our last one (e.g. after SpringBoard relaid it
+    // out), and it could then stay skipped. ArcDock owns dock icon transforms while enabled.
+    const writable = true;
     // size of the icon along the row after rotation
     const c = Math.cos(sp[0]), sn = Math.sin(sp[0]);
     const along = vertical ? Math.abs(sn) * vw + Math.abs(c) * vh : Math.abs(c) * vw + Math.abs(sn) * vh;
@@ -434,7 +442,11 @@ function adUpdate() {
     adResize(st, adOn ? want : 4);
     if (adOn || enabled) adFit(st.list, want, next);
   } catch (e) { log('ArcDock icons: ' + e); }
+  // 1.9: only restore icons ArcDock no longer manages (disabled, or gone from the dock list).
+  // Before, this also reset icons that adFit had just re-applied in this same pass, so shapes
+  // and the fit scale were wiped every other pass.
   for (const e of adScaled) try {
+    if (next.some(n => n.view.isEqual_(e.view))) continue;
     const t = e.view.transform();
     if (t.length === 6 && e.t && t.every((v, k) => Math.abs(v - e.t[k]) < 0.0001)) e.view.setTransform_([1, 0, 0, 1, 0, 0]);
   } catch (err) {}
