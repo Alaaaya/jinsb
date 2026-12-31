@@ -5,6 +5,7 @@
 // model has it).
 #import <UIKit/UIKit.h>
 #import <dispatch/dispatch.h>
+#import <AudioToolbox/AudioServices.h>
 
 #define AD "com.alaaya.arcdock"
 
@@ -64,6 +65,7 @@ static UIView *adFindList(UIView *dock) {
 
 @interface ArcDockPan : NSObject <UIGestureRecognizerDelegate>
 @property (nonatomic, strong) UIPanGestureRecognizer *pan;
+@property (nonatomic, strong) UITapGestureRecognizer *tap;
 @property (nonatomic, weak) UIView *dock;
 @property (nonatomic, weak) UIView *list;
 @property (nonatomic, assign) CGFloat start;
@@ -99,6 +101,16 @@ static void adSetOffset(UIView *list, CGFloat off) {
     return v;
 }
 
+- (void)tap:(UITapGestureRecognizer *)g {
+    UIView *dock = self.dock;
+    if (!dock) return;
+    dock.alpha = dock.alpha < 0.5 ? 1.0 : 0.0;
+    if (rl_pref_bool(AD, "haptics")) AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
+    rl_log(@"[ArcDock] tap hide=%d", (int)(dock.alpha < 0.5));
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b { return YES; }
+
 - (void)handle:(UIPanGestureRecognizer *)g {
     UIView *list = self.list, *dock = self.dock;
     if (!list || !dock) return;
@@ -118,6 +130,8 @@ static void adSetOffset(UIView *list, CGFloat off) {
         self.offset = want;
         [UIView animateWithDuration:0.25 delay:0 options:UIViewAnimationOptionCurveEaseOut | UIViewAnimationOptionAllowUserInteraction
                          animations:^{ adSetOffset(list, want); } completion:nil];
+        if (rl_pref_bool(AD, "haptics")) AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
+        if (rl_pref_bool(AD, "softSounds")) AudioServicesPlaySystemSound(1104);
         rl_log(@"[ArcDock] snap %.0f -> %.0f (max %.0f)", (double)self.offset, (double)want, (double)[self maxShift]);
     }
 }
@@ -137,12 +151,19 @@ static void adApply(void) {
     // icon capacity is done in tweak.js (DockPlus method: layout numbers, grid size, visible ranges)
     if (gPan.dock != dock || gPan.list != list) {
         if (gPan.pan) { @try { [gPan.pan.view removeGestureRecognizer:gPan.pan]; } @catch (NSException *e) {} }
+        if (gPan.tap) { @try { [gPan.tap.view removeGestureRecognizer:gPan.tap]; } @catch (NSException *e) {} }
         gPan = [ArcDockPan new];
         gPan.dock = dock; gPan.list = list; gPan.offset = 0;
         gPan.pan = [[UIPanGestureRecognizer alloc] initWithTarget:gPan action:@selector(handle:)];
         gPan.pan.delegate = gPan;
         gPan.pan.maximumNumberOfTouches = 1;
         [dock addGestureRecognizer:gPan.pan];
+        if (rl_pref_bool(AD, "doubleTapHide")) {
+            gPan.tap = [[UITapGestureRecognizer alloc] initWithTarget:gPan action:@selector(tap:)];
+            gPan.tap.numberOfTapsRequired = 2;
+            gPan.tap.delegate = gPan;
+            [dock addGestureRecognizer:gPan.tap];
+        }
         rl_log(@"[ArcDock] dock found: %@, list %@", NSStringFromClass(dock.class), NSStringFromClass(list.class));
     }
 }
