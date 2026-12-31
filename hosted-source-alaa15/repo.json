@@ -6,12 +6,12 @@
   {
    "id": "com.alaaya.arcdock",
    "name": "ArcDock",
-   "version": "1.6",
+   "version": "1.7",
    "author": "Alaaaya",
-   "description": "More than four apps in the dock, up to ten, in many shapes and designs: swipe the dock sideways for the rest, pick a motion and a look, haptics, auto-hide and a smart dock.",
+   "description": "Crash-safe slim build: the stable ArcDock 1.4 dock. More than four apps in the dock, up to ten, in several shapes and looks, with swipe and motion.",
    "section": "Dock",
-   "file": "packages/com.alaaya.arcdock-1.6.json",
-   "sha256": "98d7be2249dabac526c41c39e937631a4e16c746def8aa509ecaea23e3bf4c26"
+   "file": "packages/com.alaaya.arcdock-1.7.json",
+   "sha256": "171dd18555e474afd64973e4d33ac999597951681578f58b0852861a99c9562c"
   },
   {
    "id": "com.34306.cleardock",
