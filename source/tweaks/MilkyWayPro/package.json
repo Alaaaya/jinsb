@@ -1,0 +1,114 @@
+{
+  "id": "com.alaaya.milkywaypro",
+  "name": "MilkyWay Pro",
+  "version": "1.0",
+  "author": "Alaaaya",
+  "section": "Multitasking",
+  "description": "Apple Liquid Glass redesign for MilkyWay floating windows: UIGlassEffect (iOS 26/27), continuous corners, soft shadowPath, minimal pill title bar, and GPU spring animations. Event-driven with zero background polling.",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Turn on · تشغيل",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "preset",
+      "title": "Theme preset · ثيم جاهز",
+      "kind": "choice",
+      "default": "liquid · زجاج سائل",
+      "options": [
+        "liquid · زجاج سائل",
+        "obsidian · أسود زجاجي",
+        "frosted · ثلجي فاتح",
+        "minimal · بسيط",
+        "custom · مخصص"
+      ]
+    },
+    {
+      "key": "glassStyle",
+      "title": "Glass / blur style · نوع الزجاج",
+      "kind": "choice",
+      "default": "liquid · زجاج سائل",
+      "options": [
+        "liquid · زجاج سائل",
+        "clear · زجاج شفاف",
+        "ultraThin · ضبابي خفيف",
+        "dark · ضبابي داكن",
+        "light · ضبابي فاتح",
+        "off · إيقاف"
+      ]
+    },
+    {
+      "key": "cornerRadius",
+      "title": "Corner radius · استدارة الزوايا",
+      "kind": "slider",
+      "default": 30,
+      "min": 0,
+      "max": 40,
+      "step": 2
+    },
+    {
+      "key": "shadowOn",
+      "title": "Soft shadow · ظل ناعم",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "borderWidth",
+      "title": "Border width · سمك الإطار",
+      "kind": "slider",
+      "default": 0.5,
+      "min": 0,
+      "max": 3,
+      "step": 0.5
+    },
+    {
+      "key": "borderColor",
+      "title": "Border colour (hex RRGGBBAA) · لون الإطار",
+      "kind": "text",
+      "default": "FFFFFF55"
+    },
+    {
+      "key": "titleBarStyle",
+      "title": "Title bar · شريط العنوان",
+      "kind": "choice",
+      "default": "pill · كبسولة زجاجية",
+      "options": [
+        "pill · كبسولة زجاجية",
+        "minimal · بسيط",
+        "hidden · مخفي"
+      ]
+    },
+    {
+      "key": "accentColor",
+      "title": "Accent colour (hex RRGGBBAA) · اللون المميز",
+      "kind": "text",
+      "default": "0A84FFCC"
+    },
+    {
+      "key": "animStyle",
+      "title": "Open animation · حركة الفتح",
+      "kind": "choice",
+      "default": "spring · زنبرك ناعم",
+      "options": [
+        "spring · زنبرك ناعم",
+        "fade · تلاشي",
+        "none · بدون"
+      ]
+    },
+    {
+      "key": "windowOpacity",
+      "title": "Window opacity · شفافية النافذة",
+      "kind": "slider",
+      "default": 1,
+      "min": 0.5,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "kind": "note",
+      "title": "Restyles the built-in MilkyWay floating windows (enable MilkyWay in Tweaks, then long-press an app card in the App Switcher). Uses Apple's real UIGlassEffect on iOS 26/27 with automatic blur fallback. Event-driven: zero polling, zero steady-state writes.\nيعيد تصميم نوافذ MilkyWay العائمة بستايل Liquid Glass من أبل (فعّل MilkyWay من الإضافات واضغط مطوّلاً على أي تطبيق بمبدّل التطبيقات). بدون أي مؤقتات بالخلفية."
+    }
+  ]
+}
