@@ -1,6 +1,21 @@
-// ArcDock - dock look + motion. Core Animation and CALayer properties on the dock view; nothing saved,
-// so a respring clears it. Shape/look values come from the prefs (package.json).
+// ArcDock 1.5 - dock look, widgets, auto-hide, smart dock, motions, and 4..10 icons.
+// Core Animation, CALayer, and lightweight UIView overlays on SpringBoard's dock; nothing saved,
+// so a respring clears it. All options come from package.json prefs.
 const KEY = "alaaya.arcdock";
+const GRAD = "alaaya.arcdock.gradient";
+const EQ_KEY = "alaaya.arcdock.eq";
+const OPEN_KEY = "alaaya.arcdock.openbounce";
+const NOTIFY_KEY = "alaaya.arcdock.notifypulse";
+
+// View tags for lightweight ArcDock subviews (removed cleanly when pref or tweak turns off)
+const TAG_SEARCH  = 88041;
+const TAG_CLOCK   = 88042;
+const TAG_WEATHER = 88043;
+const TAG_BATTERY = 88044;
+const TAG_LIBRARY = 88045;
+const TAG_BLUR    = 88046;
+const TAG_SMART   = 88047;
+const WIDGET_TAGS = [TAG_SEARCH, TAG_CLOCK, TAG_WEATHER, TAG_BATTERY, TAG_LIBRARY];
 
 function docks() {
   const out = [];
@@ -19,6 +34,10 @@ function hexColor(hex, alpha) {
   } catch (e) { return null; }
 }
 
+function cgColor(c) {
+  try { return c ? c.CGColor() : null; } catch (e) { return c; }
+}
+
 function descendants(view) {
   const out = [];
   const q = [view];
@@ -33,6 +52,8 @@ function descendants(view) {
 
 function isPlate(v) {
   try {
+    const tag = Number(v.tag());
+    if (tag >= 88041 && tag <= 88049) return false;
     const n = String(v.class());
     if (/Icon/i.test(n)) return false;
     return /Background|Material|VisualEffect|Platter|Backdrop/i.test(n);
@@ -50,7 +71,20 @@ function platesOf(dock) {
   return out;
 }
 
-const GRAD = "alaaya.arcdock.gradient";
+function findTagged(parent, tag) {
+  try {
+    const subs = parent.subviews() || [];
+    for (const s of subs) {
+      try { if (Number(s.tag()) === tag) return s; } catch (e) {}
+    }
+  } catch (e) {}
+  return null;
+}
+
+function removeTagged(parent, tag) {
+  const v = findTagged(parent, tag);
+  if (v) try { v.removeFromSuperview(); } catch (e) {}
+}
 
 function removeGradient(dock) {
   try {
@@ -70,8 +104,7 @@ function paintGradient(dock) {
     g.setFrame_(b);
     const c1 = hexColor(pref("bgColor"), 0.85);
     const c2 = hexColor(pref("bgColor2"), 0.85);
-    const cg = (c) => { try { return c.CGColor(); } catch (e) { return c; } };
-    if (c1 && c2) g.setColors_([cg(c1), cg(c2)]);
+    if (c1 && c2) g.setColors_([cgColor(c1), cgColor(c2)]);
     g.setStartPoint_([0, 0.5]);
     g.setEndPoint_([1, 0.5]);
     dock.layer().insertSublayer_atIndex_(g, 0);
@@ -87,9 +120,71 @@ function setPlateAlpha(dock, alpha) {
   }
 }
 
+// ---- dockHeight tracking (stores each dock's original frame so we never drift) ----
+const dockBaseFrames = [];
+
+function getBaseFrame(dock) {
+  let entry = dockBaseFrames.find(e => { try { return e.dock.isEqual_(dock); } catch (err) { return false; } });
+  const cur = dock.frame();
+  if (!entry) {
+    entry = { dock, base: cur.slice(), appliedDh: 0 };
+    dockBaseFrames.push(entry);
+    if (dockBaseFrames.length > 8) dockBaseFrames.shift();
+  } else if (Math.abs(cur[2] - entry.base[2]) > 2) {
+    // Orientation or geometry changed by SpringBoard; re-capture base frame
+    entry.base = cur.slice();
+    entry.appliedDh = 0;
+  }
+  return entry;
+}
+
+function applyDockHeight(dock, on) {
+  try {
+    const want = on ? Math.max(0, Math.min(120, Number(pref("dockHeight")) || 0)) : 0;
+    const entry = getBaseFrame(dock);
+    if (want === entry.appliedDh && want === 0) return;
+    const b = entry.base;
+    const target = [b[0], b[1] - want, b[2], b[3] + want];
+    const cur = dock.frame();
+    if (Math.abs(cur[1] - target[1]) > 0.5 || Math.abs(cur[3] - target[3]) > 0.5) {
+      dock.setFrame_(target);
+    }
+    entry.appliedDh = want;
+  } catch (e) { log("ArcDock: dockHeight", e); }
+}
+
+// ---- blurOn (real UIVisualEffectView backdrop on the dock) ----
+function applyBlur(dock, on, radius) {
+  try {
+    const want = on && !!pref("blurOn");
+    let blur = findTagged(dock, TAG_BLUR);
+    if (!want) {
+      if (blur) blur.removeFromSuperview();
+      return;
+    }
+    if (!blur) {
+      let eff = null;
+      try { eff = cls("UIBlurEffect").effectWithStyle_(8); } catch (e) {}
+      if (!eff) try { eff = cls("UIBlurEffect").effectWithStyle_(2); } catch (e) {}
+      if (!eff) return;
+      blur = cls("UIVisualEffectView").alloc().initWithEffect_(eff);
+      blur.setTag_(TAG_BLUR);
+      blur.setUserInteractionEnabled_(false);
+      whenGone(blur, "removeFromSuperview", 0);
+      dock.insertSubview_atIndex_(blur, 0);
+    }
+    const b = dock.bounds();
+    blur.setFrame_(b);
+    blur.layer().setCornerRadius_(radius);
+    blur.layer().setMasksToBounds_(true);
+  } catch (e) { log("ArcDock: blur", e); }
+}
+
 function applyLook(dock) {
   try {
     const on = !!pref("enabled");
+    applyDockHeight(dock, on);
+
     const layer = dock.layer();
     const shape = String(pref("shape") || "bar");
     let radius = Number(pref("cornerRadius")) || 0;
@@ -142,9 +237,7 @@ function applyLook(dock) {
       if (c) layer.setBackgroundColor_(c);
     }
 
-    if (on && !!pref("blurOn") && bg !== "clear") {
-      setPlateAlpha(dock, bg === "glass" ? 1 : 0.55);
-    }
+    applyBlur(dock, on, radius);
 
     if (on && !!pref("shadowOn")) {
       layer.setShadowOpacity_(0.35);
@@ -159,6 +252,36 @@ function applyLook(dock) {
 
 function clearDock(dock) { try { dock.layer().removeAnimationForKey_(KEY); } catch (e) {} }
 
+function clearEqualizer() {
+  for (const v of dockIcons()) {
+    try { v.layer().removeAnimationForKey_(EQ_KEY); } catch (e) {}
+  }
+}
+
+function applyEqualizer(duration, amplitude) {
+  const icons = dockIcons();
+  if (!icons.length) return;
+  icons.sort((a, b) => {
+    try { return a.center()[0] - b.center()[0]; } catch (e) { return 0; }
+  });
+  const step = duration / Math.max(4, icons.length);
+  icons.forEach((v, idx) => {
+    try {
+      const l = v.layer();
+      if (l.animationForKey_(EQ_KEY)) return;
+      const anim = cls("CABasicAnimation").animationWithKeyPath_("transform.translation.y");
+      anim.setDuration_(Math.max(0.25, duration * 0.75));
+      anim.setFromValue_(0);
+      anim.setToValue_(-amplitude);
+      anim.setAutoreverses_(true);
+      anim.setRepeatCount_(1e9);
+      anim.setTimeOffset_(idx * step);
+      anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeInEaseOut"));
+      l.addAnimation_forKey_(anim, EQ_KEY);
+    } catch (e) {}
+  });
+}
+
 function addDock(dock, motion, duration, amplitude) {
   try {
     const layer = dock.layer();
@@ -170,7 +293,6 @@ function addDock(dock, motion, duration, amplitude) {
     else if (motion === "arc") { keyPath = "transform.rotation.x"; from = -amplitude / 100.0; to = amplitude / 100.0; }
     else if (motion === "slide") { keyPath = "transform.translation.x"; from = -amplitude; to = amplitude; }
     else if (motion === "bounce") { keyPath = "transform.translation.y"; from = 0; to = -amplitude; }
-    else if (motion === "equalizer") { keyPath = "transform.scale.y"; from = 1.0; to = 1.0 + amplitude / 100.0; }
     else if (motion === "parallax") { keyPath = "transform.translation.x"; from = -amplitude; to = amplitude; }
     if (motion === "arc") {
       try { layer.setSublayerTransform_([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / 600, 0, 0, 0, 1]); } catch (e) {}
@@ -195,6 +317,522 @@ function addDock(dock, motion, duration, amplitude) {
   } catch (e) { log("ArcDock: add", e); }
 }
 
+// ---- tintIcons (accent tint + subtle glow using ArcDock bgColor) ----
+let iconsTinted = false;
+
+function applyTintIcons() {
+  const want = !!pref("enabled") && !!pref("tintIcons");
+  if (!want && !iconsTinted) return;
+  const c = want ? hexColor(pref("bgColor"), 1.0) : null;
+  const cg = c ? cgColor(c) : null;
+  for (const v of dockIcons()) {
+    try {
+      if (want && c) {
+        v.setTintColor_(c);
+        const l = v.layer();
+        if (cg) l.setShadowColor_(cg);
+        l.setShadowOpacity_(0.45);
+        l.setShadowRadius_(6);
+        l.setShadowOffset_([0, 0]);
+      } else {
+        v.setTintColor_(null);
+        v.layer().setShadowOpacity_(0);
+      }
+    } catch (e) {}
+  }
+  iconsTinted = want;
+}
+
+// ---- Dock Widgets (showSearch, showClock, showWeather, showBattery, appLibraryButton) ----
+function formatClock() {
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return hh + ":" + mm;
+}
+
+function readBatteryInfo() {
+  try {
+    const dev = cls("UIDevice").currentDevice();
+    if (!dev) return { text: "--%", color: [1, 1, 1, 0.35] };
+    try { dev.setBatteryMonitoringEnabled_(true); } catch (e) {}
+    const lvl = Number(dev.batteryLevel());
+    const st = Number(dev.batteryState());
+    if (!(lvl >= 0)) return { text: "--%", color: [1, 1, 1, 0.35] };
+    const pct = Math.round(lvl * 100);
+    const charging = st === 2 || st === 3;
+    const text = (charging ? "⚡" : "") + pct + "%";
+    const color = charging ? [0.25, 0.85, 0.45, 0.9]
+      : pct >= 50 ? [0.25, 0.85, 0.45, 0.85]
+      : pct >= 20 ? [0.98, 0.78, 0.2, 0.9]
+      : [0.96, 0.28, 0.28, 0.95];
+    return { text, color };
+  } catch (e) {
+    return { text: "--%", color: [1, 1, 1, 0.35] };
+  }
+}
+
+function ensurePill(dock, tag) {
+  let lbl = findTagged(dock, tag);
+  if (!lbl) {
+    lbl = cls("UILabel").alloc().initWithFrame_([0, 2, 64, 18]);
+    lbl.setTag_(tag);
+    lbl.setTextAlignment_(1);
+    lbl.setUserInteractionEnabled_(false);
+    try { lbl.setFont_(cls("UIFont").boldSystemFontOfSize_(10)); } catch (e) {}
+    try { lbl.setTextColor_(cls("UIColor").whiteColor()); } catch (e) {}
+    try { lbl.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(0.08, 0.08, 0.1, 0.55)); } catch (e) {}
+    try {
+      const l = lbl.layer();
+      l.setCornerRadius_(9);
+      l.setMasksToBounds_(true);
+      l.setBorderWidth_(1);
+      const bc = cls("UIColor").colorWithRed_green_blue_alpha_(1, 1, 1, 0.22);
+      if (bc) l.setBorderColor_(cgColor(bc));
+    } catch (e) {}
+    whenGone(lbl, "removeFromSuperview", 0);
+    dock.addSubview_(lbl);
+  }
+  return lbl;
+}
+
+function applyWidgets() {
+  const on = !!pref("enabled");
+  const wantSearch  = on && !!pref("showSearch");
+  const wantClock   = on && !!pref("showClock");
+  const wantWeather = on && !!pref("showWeather");
+  const wantBattery = on && !!pref("showBattery");
+  const wantLibrary = on && !!pref("appLibraryButton");
+  const any = wantSearch || wantClock || wantWeather || wantBattery || wantLibrary;
+
+  const clockText = wantClock ? formatClock() : "";
+  const batInfo = wantBattery ? readBatteryInfo() : null;
+
+  for (const dock of docks()) {
+    try {
+      if (!any) {
+        for (const t of WIDGET_TAGS) removeTagged(dock, t);
+        continue;
+      }
+      const specs = [];
+      if (wantSearch)  specs.push({ tag: TAG_SEARCH,  text: "⌕ Search", w: 66, border: null });
+      else removeTagged(dock, TAG_SEARCH);
+      if (wantClock)   specs.push({ tag: TAG_CLOCK,   text: clockText,  w: 48, border: null });
+      else removeTagged(dock, TAG_CLOCK);
+      if (wantWeather) specs.push({ tag: TAG_WEATHER, text: "☀ --°",    w: 50, border: null });
+      else removeTagged(dock, TAG_WEATHER);
+      if (wantBattery) specs.push({ tag: TAG_BATTERY, text: batInfo.text, w: 50, border: batInfo.color });
+      else removeTagged(dock, TAG_BATTERY);
+      if (wantLibrary) specs.push({ tag: TAG_LIBRARY, text: "⊞ Lib",    w: 50, border: null });
+      else removeTagged(dock, TAG_LIBRARY);
+
+      const b = dock.bounds();
+      const dw = b[2] || 320;
+      const gap = 6;
+      const totalW = specs.reduce((acc, s) => acc + s.w, 0) + gap * Math.max(0, specs.length - 1);
+      let x = Math.max(8, (dw - totalW) / 2);
+      for (const s of specs) {
+        const lbl = ensurePill(dock, s.tag);
+        lbl.setText_(s.text);
+        lbl.setFrame_([x, 2, s.w, 18]);
+        if (s.border) {
+          try {
+            const bc = cls("UIColor").colorWithRed_green_blue_alpha_(s.border[0], s.border[1], s.border[2], s.border[3]);
+            if (bc) { lbl.layer().setBorderColor_(cgColor(bc)); lbl.layer().setBorderWidth_(1.5); }
+          } catch (e) {}
+        }
+        try { dock.bringSubviewToFront_(lbl); } catch (e) {}
+        x += s.w + gap;
+      }
+    } catch (e) { log("ArcDock: widgets", e); }
+  }
+}
+
+function flashPill(pill) {
+  try {
+    pill.setAlpha_(0.4);
+    after(0.18, () => { try { pill.setAlpha_(1); } catch (e) {} });
+  } catch (e) {}
+}
+
+function openSpotlight() {
+  try {
+    const ic = cls("SBIconController") && cls("SBIconController").sharedInstance();
+    const candidates = [];
+    if (ic) {
+      candidates.push(ic);
+      try { if (ic.respondsToSelector_("iconManager")) candidates.push(ic.iconManager()); } catch (e) {}
+      try { if (ic.respondsToSelector_("_rootFolderController")) candidates.push(ic._rootFolderController()); } catch (e) {}
+      try {
+        const im = ic.respondsToSelector_("iconManager") ? ic.iconManager() : null;
+        if (im && im.respondsToSelector_("rootFolderController")) candidates.push(im.rootFolderController());
+      } catch (e) {}
+    }
+    const sels = [
+      ["presentSpotlightAnimated:", true],
+      ["presentSpotlight:", true],
+      ["showSpotlightAnimated:", true],
+      ["presentSpotlight", null],
+      ["presentSearchAnimated:", true],
+    ];
+    for (const obj of candidates) {
+      if (!obj) continue;
+      for (const [sel, arg] of sels) {
+        try {
+          if (obj.respondsToSelector_(sel)) {
+            if (arg === null) obj.call(sel); else obj.call(sel, arg);
+            log("ArcDock: showSearch ->", sel);
+            return true;
+          }
+        } catch (e) {}
+      }
+    }
+    log("ArcDock: showSearch tap (no Spotlight selector exposed on this iOS build)");
+  } catch (e) { log("ArcDock: showSearch error", e); }
+  return false;
+}
+
+function openAppLibrary() {
+  try {
+    const ic = cls("SBIconController") && cls("SBIconController").sharedInstance();
+    if (!ic) return false;
+    const sels = [
+      ["presentLibraryOverlayAnimated:", true],
+      ["presentAppLibraryAnimated:", true],
+      ["presentLibraryAnimated:", true],
+      ["openAppLibrary:", true],
+    ];
+    for (const [sel, arg] of sels) {
+      try {
+        if (ic.respondsToSelector_(sel)) { ic.call(sel, arg); log("ArcDock: appLibrary ->", sel); return true; }
+      } catch (e) {}
+    }
+    // Fallback: scroll rootFolderController to trailing App Library page
+    let rfc = null;
+    try {
+      const im = ic.respondsToSelector_("iconManager") ? ic.iconManager() : null;
+      if (im && im.respondsToSelector_("rootFolderController")) rfc = im.rootFolderController();
+    } catch (e) {}
+    if (!rfc) try { if (ic.respondsToSelector_("_rootFolderController")) rfc = ic._rootFolderController(); } catch (e) {}
+    if (rfc) {
+      try {
+        if (rfc.respondsToSelector_("trailingCustomViewPageIndex") && rfc.respondsToSelector_("setCurrentPageIndex:animated:")) {
+          const idx = rfc.trailingCustomViewPageIndex();
+          rfc.call("setCurrentPageIndex:animated:", idx, true);
+          log("ArcDock: appLibrary -> trailingCustomViewPageIndex", idx);
+          return true;
+        }
+      } catch (e) {}
+      try {
+        if (rfc.respondsToSelector_("maximumPageIndex") && rfc.respondsToSelector_("setCurrentPageIndex:animated:")) {
+          const idx = rfc.maximumPageIndex();
+          rfc.call("setCurrentPageIndex:animated:", idx, true);
+          log("ArcDock: appLibrary -> maximumPageIndex", idx);
+          return true;
+        }
+      } catch (e) {}
+    }
+    log("ArcDock: appLibrary tap (no App Library selector exposed on this iOS build)");
+  } catch (e) { log("ArcDock: appLibrary error", e); }
+  return false;
+}
+
+function pointInRect(pt, r) {
+  return pt && r && pt[0] >= r[0] - 6 && pt[0] <= r[0] + r[2] + 6 && pt[1] >= r[1] - 6 && pt[1] <= r[1] + r[3] + 6;
+}
+
+function handleDockTap(view, touches) {
+  if (!pref("enabled")) return;
+  try {
+    const touch = touches && touches.anyObject();
+    if (!touch) return;
+    // Walk up to SBDockView / SBFloatingDockView
+    let dock = view;
+    for (let i = 0; i < 6 && dock; i++) {
+      const cn = String(dock.class());
+      if (cn.indexOf("DockView") >= 0) break;
+      dock = dock.superview();
+    }
+    if (!dock) return;
+    const pt = touch.locationInView_(dock);
+    const sPill = pref("showSearch") ? findTagged(dock, TAG_SEARCH) : null;
+    if (sPill && pointInRect(pt, sPill.frame())) {
+      flashPill(sPill);
+      openSpotlight();
+      return;
+    }
+    const lPill = pref("appLibraryButton") ? findTagged(dock, TAG_LIBRARY) : null;
+    if (lPill && pointInRect(pt, lPill.frame())) {
+      flashPill(lPill);
+      openAppLibrary();
+    }
+  } catch (e) {}
+}
+
+// ---- Auto-hide (autoHide, hideWithKeyboard, hideInGames) ----
+const IDLE_MS = 8000;
+let lastTouchMs = Date.now();
+let visHidden = false;
+
+function wakeDock() {
+  lastTouchMs = Date.now();
+  if (visHidden) {
+    visHidden = false;
+    for (const dock of docks()) try { dock.setAlpha_(1); } catch (e) {}
+  }
+}
+
+function isKeyboardVisible() {
+  for (const name of ["UIRemoteKeyboardWindow", "UIInputSetHostView", "UIKeyboardImpl"]) {
+    try {
+      for (const v of views(name)) {
+        if (v.isHidden()) continue;
+        if (Number(v.alpha()) <= 0.01) continue;
+        const b = v.bounds();
+        if (b && b[3] > 50) return true;
+      }
+    } catch (e) {}
+  }
+  return false;
+}
+
+const GAME_RE = /game|supercell|rovio|roblox|minecraft|pubg|tencent.ig|activision|ea.|zynga|king.|niantic|mihoyo|hoyoverse|epicgames|mojang|brawlstars|clash|genshin|fortnite|callofduty|candycrush|subway|amongus|chess/i;
+
+function isGameFrontmost() {
+  try {
+    const sb = cls("SpringBoard") && cls("SpringBoard").sharedApplication();
+    if (!sb || !sb.respondsToSelector_("_accessibilityFrontMostApplication")) return false;
+    const app = sb._accessibilityFrontMostApplication();
+    if (!app) return false;
+    try {
+      const info = app.respondsToSelector_("info") ? app.info() : null;
+      if (info && info.respondsToSelector_("genre") && /game/i.test(String(info.genre() || ""))) return true;
+    } catch (e) {}
+    const bid = app.respondsToSelector_("bundleIdentifier") ? String(app.bundleIdentifier() || "") : "";
+    return !!bid && GAME_RE.test(bid);
+  } catch (e) { return false; }
+}
+
+function applyVisibility() {
+  const on = !!pref("enabled");
+  if (!on) {
+    if (visHidden) {
+      visHidden = false;
+      for (const dock of docks()) try { dock.setAlpha_(1); } catch (e) {}
+    }
+    return;
+  }
+  const kb = !!pref("hideWithKeyboard") && isKeyboardVisible();
+  const gm = !!pref("hideInGames") && isGameFrontmost();
+  const idle = !!pref("autoHide") && (Date.now() - lastTouchMs > IDLE_MS);
+  if (kb || gm) {
+    visHidden = true;
+    for (const dock of docks()) try { if (Number(dock.alpha()) > 0.01) dock.setAlpha_(0); } catch (e) {}
+  } else if (idle) {
+    // Keep 0.02 alpha so UIKit still delivers touches to wake the dock back up
+    visHidden = true;
+    for (const dock of docks()) try { if (Number(dock.alpha()) > 0.05) dock.setAlpha_(0.02); } catch (e) {}
+  } else if (visHidden) {
+    visHidden = false;
+    for (const dock of docks()) try { dock.setAlpha_(1); } catch (e) {}
+  }
+}
+
+// ---- Smart Dock (smartOn, recentApps, timeSuggestions) ----
+const recentAppsMap = {};
+
+function iconBundleId(iconView) {
+  try {
+    const ic = iconView.icon();
+    if (!ic) return "";
+    if (ic.respondsToSelector_("applicationBundleID")) {
+      const id = ic.applicationBundleID();
+      if (id) return String(id);
+    }
+    if (ic.respondsToSelector_("leafIdentifier")) {
+      const id = ic.leafIdentifier();
+      if (id) return String(id);
+    }
+  } catch (e) {}
+  return "";
+}
+
+function recordAppLaunch(iconView) {
+  const bid = iconBundleId(iconView);
+  if (!bid) return;
+  const cur = recentAppsMap[bid] || { count: 0, lastMs: 0 };
+  cur.count += 1;
+  cur.lastMs = Date.now();
+  recentAppsMap[bid] = cur;
+}
+
+function timeOfDayScore(bid) {
+  const h = new Date().getHours();
+  const s = bid.toLowerCase();
+  if (h >= 6 && h < 11) {
+    if (/mail|calendar|weather|clock|news|notes|reminders/.test(s)) return 3;
+  } else if (h >= 11 && h < 18) {
+    if (/mobilephone|mobilesms|safari|whatsapp|telegram|slack|teams|notes|maps|mail/.test(s)) return 3;
+  } else {
+    if (/music|youtube|netflix|spotify|photos|camera|podcasts|tv|instagram|tiktok|twitter|x.|game/.test(s)) return 3;
+  }
+  return 0;
+}
+
+function applySmartDock() {
+  const on = !!pref("enabled");
+  const smart = on && !!pref("smartOn");
+  const useRecents = smart && !!pref("recentApps");
+  const useTime = smart && !!pref("timeSuggestions");
+  const icons = dockIcons();
+  if (!smart || (!useRecents && !useTime)) {
+    for (const v of icons) removeTagged(v, TAG_SMART);
+    return;
+  }
+  const scored = icons.map(v => {
+    const bid = iconBundleId(v);
+    let score = 0;
+    if (useRecents && bid && recentAppsMap[bid]) {
+      const rec = recentAppsMap[bid];
+      const recency = Math.max(0, 1 - (Date.now() - rec.lastMs) / (3600 * 1000));
+      score += rec.count * 2 + recency * 3;
+    }
+    if (useTime && bid) score += timeOfDayScore(bid);
+    return { v, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const winners = scored.filter(x => x.score > 0).slice(0, 2);
+  for (const item of scored) {
+    const isTop = winners.some(w => w.v.isEqual_(item.v));
+    if (!isTop) {
+      removeTagged(item.v, TAG_SMART);
+      continue;
+    }
+    let dot = findTagged(item.v, TAG_SMART);
+    if (!dot) {
+      dot = cls("UIView").alloc().initWithFrame_([0, 0, 6, 6]);
+      dot.setTag_(TAG_SMART);
+      dot.setUserInteractionEnabled_(false);
+      try { dot.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(0.22, 0.78, 1.0, 0.95)); } catch (e) {}
+      try { dot.layer().setCornerRadius_(3); } catch (e) {}
+      whenGone(dot, "removeFromSuperview", 0);
+      item.v.addSubview_(dot);
+    }
+    try {
+      const b = item.v.bounds();
+      dot.setFrame_([(b[2] - 6) / 2, -2, 6, 6]);
+    } catch (e) {}
+  }
+}
+
+// ---- One-shot icon animations (bounceOnOpen, pulseOnNotify) ----
+function triggerOpenBounce(iconView) {
+  try {
+    const l = iconView.layer();
+    l.removeAnimationForKey_(OPEN_KEY);
+    const anim = cls("CAKeyframeAnimation").animationWithKeyPath_("transform.scale");
+    anim.setValues_([1.0, 1.28, 0.92, 1.08, 1.0]);
+    anim.setDuration_(0.42);
+    anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeInEaseOut"));
+    l.addAnimation_forKey_(anim, OPEN_KEY);
+  } catch (e) {}
+}
+
+function triggerNotifyPulse(iconView) {
+  try {
+    const l = iconView.layer();
+    l.removeAnimationForKey_(NOTIFY_KEY);
+    const anim = cls("CAKeyframeAnimation").animationWithKeyPath_("transform.scale");
+    anim.setValues_([1.0, 1.18, 0.96, 1.12, 1.0]);
+    anim.setDuration_(0.55);
+    anim.setRepeatCount_(2);
+    anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeInEaseOut"));
+    l.addAnimation_forKey_(anim, NOTIFY_KEY);
+  } catch (e) {}
+}
+
+// ---- Hooks for touches, auto-hide wake, app launch, and notifications ----
+try {
+  hook("SBDockView", "touchesBegan:withEvent:", (self, orig, touches, ev) => {
+    wakeDock();
+    return orig();
+  });
+} catch (e) { log("ArcDock: hook SBDockView touchesBegan", e); }
+
+try {
+  hook("SBDockView", "touchesEnded:withEvent:", (self, orig, touches, ev) => {
+    wakeDock();
+    handleDockTap(self, touches);
+    return orig();
+  });
+} catch (e) { log("ArcDock: hook SBDockView touchesEnded", e); }
+
+try {
+  hook("SBIconListView", "touchesBegan:withEvent:", (self, orig, touches, ev) => {
+    if (adIsDock(self)) wakeDock();
+    return orig();
+  });
+} catch (e) {}
+
+try {
+  hook("SBIconListView", "touchesEnded:withEvent:", (self, orig, touches, ev) => {
+    if (adIsDock(self)) { wakeDock(); handleDockTap(self, touches); }
+    return orig();
+  });
+} catch (e) {}
+
+try {
+  hook("SBRootFolderView", "scrollViewDidScroll:", (self, orig, sv) => {
+    if (visHidden) wakeDock();
+    return orig();
+  });
+} catch (e) {}
+
+for (const clsName of ["SBIconController", "SBHIconManager"]) {
+  try {
+    hook(clsName, "iconTapped:", (self, orig, iconView) => {
+      wakeDock();
+      try {
+        if (iconView) {
+          recordAppLaunch(iconView);
+          if (pref("enabled") && pref("bounceOnOpen")) triggerOpenBounce(iconView);
+        }
+      } catch (e) {}
+      return orig();
+    });
+  } catch (e) {}
+}
+
+try {
+  hook("NCNotificationDispatcher", "postNotificationWithRequest:", (self, orig, req) => {
+    const r = orig();
+    try {
+      if (pref("enabled") && pref("pulseOnNotify") && req && req.respondsToSelector_("sectionIdentifier")) {
+        const sid = String(req.sectionIdentifier() || "");
+        if (sid) {
+          for (const v of dockIcons()) {
+            if (iconBundleId(v) === sid) triggerNotifyPulse(v);
+          }
+        }
+      }
+    } catch (e) {}
+    return r;
+  });
+} catch (e) {}
+
+try {
+  hook("SBIconView", "_updateAccessoryViewWithAnimation:", (self, orig, animated) => {
+    const r = orig();
+    try {
+      if (pref("enabled") && pref("pulseOnNotify") && animated) {
+        const inDock = dockIcons().some(v => v.isEqual_(self));
+        if (inDock) triggerNotifyPulse(self);
+      }
+    } catch (e) {}
+    return r;
+  });
+} catch (e) {}
+
 let applied = "";
 
 function apply() {
@@ -208,11 +846,22 @@ function apply() {
   for (const dock of docks()) {
     applyLook(dock);
     if (changed) clearDock(dock);
-    if (!on || motion === "off") continue;
+    if (!on || motion === "off" || motion === "equalizer") {
+      clearDock(dock);
+      continue;
+    }
     if (changed || !dock.layer().animationForKey_(KEY)) addDock(dock, motion, duration, amplitude);
   }
+  if (changed) clearEqualizer();
+  if (on && motion === "equalizer") applyEqualizer(duration, amplitude);
+  else clearEqualizer();
+
   applyLabels();
   applyDots();
+  applyTintIcons();
+  applyWidgets();
+  applySmartDock();
+  applyVisibility();
   try { if (adOn || !!pref("enabled")) adUpdate(); } catch (e) {}
 }
 
@@ -246,7 +895,8 @@ let labelHidden = false, dotsHidden = false;
 apply();
 onPrefs(apply);
 onSwitch(state => { active = state; applied = ""; apply(); });
-every(2, () => { if (active) apply(); });      // a dock that was made later
+every(2, () => { if (active) apply(); });      // a dock that was made later + visibility check
+every(10, () => { if (active && pref("enabled") && (pref("showClock") || pref("showBattery"))) applyWidgets(); });
 
 // ---- more than four icons in the dock (4..10) ----
 // The method DockPlus (Lober26) uses: the list's layout numbers (portrait/landscape, the active and the
