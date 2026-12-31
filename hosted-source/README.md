@@ -1,5 +1,4 @@
-# jinsb hosted source (ArcDock 1.4)
+Source: Alaa
 
-Add this folder URL in jinsb → Sources:
-`https://raw.githubusercontent.com/Alaaaya/jinsb/add-dockmotion/hosted-source/`
-or the repo.json directly.
+Add in jinsb → Sources:
+https://raw.githubusercontent.com/Alaaaya/jinsb/add-dockmotion/hosted-source/
