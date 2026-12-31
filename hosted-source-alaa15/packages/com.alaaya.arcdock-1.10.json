@@ -1,0 +1,195 @@
+{
+ "id": "com.alaaya.arcdock",
+ "name": "ArcDock",
+ "version": "1.10",
+ "author": "Alaaaya",
+ "description": "Crash-safe slim build: the stable ArcDock 1.4 dock. More than four apps in the dock, up to ten, in several shapes and looks, with swipe and motion.",
+ "section": "Dock",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "Turn on · تشغيل",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "iconsOn",
+   "title": "More icons in the dock · أيقونات أكثر في الدوك",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "icons",
+   "title": "Icons · عدد الأيقونات",
+   "kind": "slider",
+   "default": 10,
+   "min": 4,
+   "max": 10,
+   "step": 1
+  },
+  {
+   "key": "shape",
+   "title": "Shape · شكل الدوك",
+   "kind": "choice",
+   "default": "bar",
+   "options": [
+    "bar",
+    "pill",
+    "arc",
+    "fan",
+    "stack3d",
+    "shelf",
+    "radial",
+    "grid25"
+   ]
+  },
+  {
+   "key": "arcDeg",
+   "title": "Arc (degrees) · القوس (درجات)",
+   "kind": "slider",
+   "default": 6,
+   "min": 1,
+   "max": 20,
+   "step": 1
+  },
+  {
+   "key": "iconScale",
+   "title": "Centre icon scale · تكبير الأيقونة الوسطى",
+   "kind": "slider",
+   "default": 1.0,
+   "min": 1.0,
+   "max": 1.4,
+   "step": 0.05
+  },
+  {
+   "key": "allIconScale",
+   "title": "All icon size · حجم كل الأيقونات",
+   "kind": "slider",
+   "default": 1.0,
+   "min": 0.6,
+   "max": 1.4,
+   "step": 0.05
+  },
+  {
+   "key": "iconSpacing",
+   "title": "Icon spacing (pt) · تباعد الأيقونات",
+   "kind": "slider",
+   "default": 0,
+   "min": -6,
+   "max": 16,
+   "step": 1
+  },
+  {
+   "key": "iconMask",
+   "title": "Icon shape · شكل الأيقونة",
+   "kind": "choice",
+   "default": "system · عادي",
+   "options": [
+    "system · عادي",
+    "circle · دائري",
+    "rounded · مربع مستدير",
+    "square · مربع"
+   ]
+  },
+  {
+   "key": "iconFade",
+   "title": "Icon fade (opacity) · تلاشي الأيقونات",
+   "kind": "slider",
+   "default": 1.0,
+   "min": 0.3,
+   "max": 1.0,
+   "step": 0.05
+  },
+  {
+   "key": "backgroundMode",
+   "title": "Dock background · خلفية الدوك",
+   "kind": "choice",
+   "default": "glass",
+   "options": [
+    "glass",
+    "clear",
+    "color",
+    "gradient",
+    "image"
+   ]
+  },
+  {
+   "key": "bgColor",
+   "title": "Colour (hex RRGGBBAA) · اللون",
+   "kind": "text",
+   "default": "202020CC"
+  },
+  {
+   "key": "bgColor2",
+   "title": "Gradient end (hex RRGGBBAA) · نهاية التدرج",
+   "kind": "text",
+   "default": "404040CC"
+  },
+  {
+   "key": "cornerRadius",
+   "title": "Corner radius (pt) · استدارة الزوايا",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 60,
+   "step": 2
+  },
+  {
+   "key": "shadowOn",
+   "title": "Shadow / glow · ظل / توهج",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideLabels",
+   "title": "Hide icon names · إخفاء أسماء الأيقونات",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hidePageDots",
+   "title": "Hide page dots · إخفاء نقاط الصفحات",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "motion",
+   "title": "Motion · الحركة",
+   "kind": "choice",
+   "default": "bob",
+   "options": [
+    "bob",
+    "pulse",
+    "wobble",
+    "arc",
+    "slide",
+    "bounce",
+    "parallax",
+    "off"
+   ]
+  },
+  {
+   "key": "duration",
+   "title": "Duration (seconds) · المدة (ثوانٍ)",
+   "kind": "slider",
+   "default": 0.9,
+   "min": 0.4,
+   "max": 2.0,
+   "step": 0.1
+  },
+  {
+   "key": "amplitude",
+   "title": "Amplitude · شدة الحركة",
+   "kind": "slider",
+   "default": 8,
+   "min": 1,
+   "max": 14,
+   "step": 1
+  },
+  {
+   "kind": "note",
+   "title": "Swipe the dock sideways with a finger to reach the icons that don't fit; it snaps to the nearest spot. The irregular shapes (arc, fan, stack3d, radial) are experimental. Icon shape: system · عادي = the normal look. Icon fade: 1 = no fade.\nاسحب الدوك بإصبعك يمين أو يسار لتصل للأيقونات اللي ما بتبين، وبيوقف عند أقرب مكان. أشكال الدوك غير المنتظمة (قوس، مروحة، ثلاثي الأبعاد، شعاعي) تجريبية. شكل الأيقونة: system · عادي = الشكل العادي. تلاشي الأيقونات: 1 = بدون تلاشي."
+  }
+ ],
+ "script": "// ArcDock - dock look + motion. Core Animation and CALayer properties on the dock view; nothing saved,\n// so a respring clears it. Shape/look values come from the prefs (package.json).\nconst KEY = \"alaaya.arcdock\";\n\n// 1.10: \"Icon shape\" options are shown as bilingual text (the menu shows the stored option text itself),\n// so map them back to the keys below. Plain English values work too.\nconst AD_ICON_MASKS = { \"system · عادي\": \"none\", \"circle · دائري\": \"circle\", \"rounded · مربع مستدير\": \"rounded\", \"square · مربع\": \"square\",\n  \"circle\": \"circle\", \"rounded\": \"rounded\", \"square\": \"square\" };\nfunction adIconMaskPref() {\n  const v = pref(\"iconMask\");\n  if (v === undefined || v === null) return \"none\";\n  return AD_ICON_MASKS[String(v).trim()] || \"none\";\n}\n\nfunction docks() {\n  const out = [];\n  for (const name of [\"SBDockView\", \"SBFloatingDockView\"]) {\n    try { for (const v of views(name)) out.push(v); } catch (e) { log(\"ArcDock: views\", name, e); }\n  }\n  return out;\n}\n\nfunction hexColor(hex, alpha) {\n  try {\n    const s = String(hex || \"202020CC\").replace(\"#\", \"\");\n    const r = parseInt(s.substr(0, 2), 16) / 255, g = parseInt(s.substr(2, 2), 16) / 255, b = parseInt(s.substr(4, 2), 16) / 255;\n    const a = s.length >= 8 ? parseInt(s.substr(6, 2), 16) / 255 : alpha;\n    return cls(\"UIColor\").colorWithRed_green_blue_alpha_(r, g, b, a);\n  } catch (e) { return null; }\n}\n\nfunction descendants(view) {\n  const out = [];\n  const q = [view];\n  while (q.length && out.length < 80) {\n    const x = q.shift();\n    let subs = [];\n    try { subs = x.subviews() || []; } catch (e) { subs = []; }\n    for (const s of subs) { out.push(s); q.push(s); }\n  }\n  return out;\n}\n\nfunction isPlate(v) {\n  try {\n    const n = String(v.class());\n    if (/Icon/i.test(n)) return false;\n    return /Background|Material|VisualEffect|Platter|Backdrop/i.test(n);\n  } catch (e) { return false; }\n}\n\nfunction platesOf(dock) {\n  const out = [];\n  for (const v of descendants(dock)) if (isPlate(v)) out.push(v);\n  try {\n    for (const p of views(\"SBFloatingDockPlatterView\")) {\n      if (!out.some(x => x.isEqual_(p))) out.push(p);\n    }\n  } catch (e) {}\n  return out;\n}\n\nconst GRAD = \"alaaya.arcdock.gradient\";\n\nfunction removeGradient(dock) {\n  try {\n    const subs = dock.layer().sublayers() || [];\n    for (const s of subs) {\n      try { if (String(s.name()) === GRAD) s.removeFromSuperlayer(); } catch (e) {}\n    }\n  } catch (e) {}\n}\n\nfunction paintGradient(dock) {\n  removeGradient(dock);\n  try {\n    const g = cls(\"CAGradientLayer\").layer();\n    g.setName_(GRAD);\n    const b = dock.bounds();\n    g.setFrame_(b);\n    const c1 = hexColor(pref(\"bgColor\"), 0.85);\n    const c2 = hexColor(pref(\"bgColor2\"), 0.85);\n    const cg = (c) => { try { return c.CGColor(); } catch (e) { return c; } };\n    if (c1 && c2) g.setColors_([cg(c1), cg(c2)]);\n    g.setStartPoint_([0, 0.5]);\n    g.setEndPoint_([1, 0.5]);\n    dock.layer().insertSublayer_atIndex_(g, 0);\n  } catch (e) { log(\"ArcDock: gradient\", e); }\n}\n\nfunction setPlateAlpha(dock, alpha) {\n  for (const p of platesOf(dock)) {\n    try {\n      whenGone(p, \"setAlpha:\", 1);\n      if (Math.abs(Number(p.alpha()) - alpha) > 0.01) p.setAlpha_(alpha);\n    } catch (e) {}\n  }\n}\n\nfunction applyLook(dock) {\n  try {\n    const on = !!pref(\"enabled\");\n    const layer = dock.layer();\n    const shape = String(pref(\"shape\") || \"bar\");\n    let radius = Number(pref(\"cornerRadius\")) || 0;\n    if (on && (shape === \"pill\" || shape === \"shelf\") && radius <= 0) {\n      const b = dock.bounds();\n      radius = Math.max(12, Math.min(b[2], b[3]) / 2);\n    }\n    if (!on) radius = 0;\n    layer.setCornerRadius_(radius);\n    if (radius > 0) layer.setMasksToBounds_(true);\n\n    const bg = on ? String(pref(\"backgroundMode\") || \"glass\") : \"glass\";\n    const plates = platesOf(dock);\n\n    for (const x of [dock].concat(plates)) {\n      try {\n        if (!x.respondsToSelector_(\"sbh_hasGlass\")) continue;\n        whenGone(x, \"sbh_applyDockGlass\", 0);\n        const wantClear = bg === \"clear\" || bg === \"color\" || bg === \"gradient\";\n        if (wantClear && x.sbh_hasGlass()) x.sbh_removeGlass();\n        else if (!wantClear && !x.sbh_hasGlass()) x.sbh_applyDockGlass();\n      } catch (e) {}\n    }\n\n    if (bg === \"glass\") {\n      removeGradient(dock);\n      setPlateAlpha(dock, 1);\n      layer.setBackgroundColor_(null);\n    } else if (bg === \"clear\") {\n      removeGradient(dock);\n      setPlateAlpha(dock, 0);\n      layer.setBackgroundColor_(null);\n    } else if (bg === \"color\") {\n      removeGradient(dock);\n      setPlateAlpha(dock, 0);\n      const c = hexColor(pref(\"bgColor\"), 0.85);\n      if (c) {\n        layer.setBackgroundColor_(c);\n        for (const p of plates) try { p.setBackgroundColor_(c); } catch (e) {}\n      }\n    } else if (bg === \"gradient\") {\n      setPlateAlpha(dock, 0);\n      layer.setBackgroundColor_(null);\n      paintGradient(dock);\n    } else if (bg === \"image\") {\n      // no image source is exposed by the prefs; fall back to the chosen colour so the control is not a no-op\n      removeGradient(dock);\n      setPlateAlpha(dock, 0);\n      const c = hexColor(pref(\"bgColor\"), 0.85);\n      if (c) layer.setBackgroundColor_(c);\n    }\n\n    if (on && !!pref(\"blurOn\") && bg !== \"clear\") {\n      setPlateAlpha(dock, bg === \"glass\" ? 1 : 0.55);\n    }\n\n    if (on && !!pref(\"shadowOn\")) {\n      layer.setShadowOpacity_(0.35);\n      layer.setShadowRadius_(12);\n      layer.setShadowOffset_([0, 4]);\n      if (radius > 0) layer.setMasksToBounds_(false);\n    } else {\n      layer.setShadowOpacity_(0);\n    }\n  } catch (e) { log(\"ArcDock: look\", e); }\n}\n\nfunction clearDock(dock) { try { dock.layer().removeAnimationForKey_(KEY); } catch (e) {} }\n\nfunction addDock(dock, motion, duration, amplitude) {\n  try {\n    const layer = dock.layer();\n    if (layer.animationForKey_(KEY)) return;                         // already moving\n    try { layer.removeAnimationForKey_(\"alaaya.dockmotion\"); } catch (e) {}\n    let keyPath = \"transform.translation.y\", from = 0, to = -amplitude;\n    if (motion === \"pulse\") { keyPath = \"transform.scale\"; from = 1.0; to = 1.0 + amplitude / 100.0; }\n    else if (motion === \"wobble\") { keyPath = \"transform.rotation.z\"; from = -amplitude / 100.0; to = amplitude / 100.0; }\n    else if (motion === \"arc\") { keyPath = \"transform.rotation.x\"; from = -amplitude / 100.0; to = amplitude / 100.0; }\n    else if (motion === \"slide\") { keyPath = \"transform.translation.x\"; from = -amplitude; to = amplitude; }\n    else if (motion === \"bounce\") { keyPath = \"transform.translation.y\"; from = 0; to = -amplitude; }\n    else if (motion === \"equalizer\") { keyPath = \"transform.scale.y\"; from = 1.0; to = 1.0 + amplitude / 100.0; }\n    else if (motion === \"parallax\") { keyPath = \"transform.translation.x\"; from = -amplitude; to = amplitude; }\n    if (motion === \"arc\") {\n      try { layer.setSublayerTransform_([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / 600, 0, 0, 0, 1]); } catch (e) {}\n    }\n    let anim;\n    if (motion === \"bounce\") {\n      anim = cls(\"CAKeyframeAnimation\").animationWithKeyPath_(\"transform.translation.y\");\n      anim.setValues_([0, -amplitude, 0, -amplitude * 0.45, 0]);\n      anim.setDuration_(duration);\n    } else {\n      anim = cls(\"CABasicAnimation\").animationWithKeyPath_(keyPath);\n      anim.setDuration_(motion === \"parallax\" ? duration * 1.6 : duration);\n      anim.setFromValue_(from);\n      anim.setToValue_(motion === \"parallax\" ? amplitude * 0.45 : to);\n      if (motion === \"parallax\") anim.setFromValue_(-amplitude * 0.45);\n      anim.setAutoreverses_(true);\n    }\n    anim.setRepeatCount_(1e9);\n    anim.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"easeInEaseOut\"));\n    layer.addAnimation_forKey_(anim, KEY);\n    log(\"ArcDock:\", motion, \"duration\", duration, \"amplitude\", amplitude, \"on\", String(dock.class()));\n  } catch (e) { log(\"ArcDock: add\", e); }\n}\n\nlet applied = \"\";\n\nfunction apply() {\n  const on = !!pref(\"enabled\");\n  const motion = String(pref(\"motion\") || \"bob\");\n  const duration = Number(pref(\"duration\")) || 0.9;\n  const amplitude = Number(pref(\"amplitude\")) || 8;\n  const sig = (on ? \"1\" : \"0\") + \"|\" + motion + \"|\" + duration + \"|\" + amplitude;\n  const changed = sig !== applied;\n  applied = sig;\n  for (const dock of docks()) {\n    applyLook(dock);\n    if (changed) clearDock(dock);\n    if (!on || motion === \"off\") continue;\n    if (changed || !dock.layer().animationForKey_(KEY)) addDock(dock, motion, duration, amplitude);\n  }\n  applyLabels();\n  applyDots();\n  try { if (adOn || !!pref(\"enabled\")) adUpdate(); } catch (e) {}\n}\n\nfunction dockIcons() {\n  const out = [];\n  for (const dock of docks()) {\n    for (const v of descendants(dock)) {\n      try { if (v.isKindOfClass_(\"SBIconView\")) out.push(v); } catch (e) {}\n    }\n  }\n  return out;\n}\nfunction applyLabels() {\n  const hide = !!pref(\"enabled\") && !!pref(\"hideLabels\");\n  if (hide) {\n    for (const v of dockIcons()) try { v.setIconLabelAlpha_(0); } catch (e) {}\n  } else if (labelHidden) {\n    for (const v of dockIcons()) try { v.setIconLabelAlpha_(1); } catch (e) {}\n  }\n  labelHidden = hide;\n}\nfunction applyDots() {\n  const hide = !!pref(\"enabled\") && !!pref(\"hidePageDots\");\n  if (hide === dotsHidden) return;\n  dotsHidden = hide;\n  for (const d of views(\"SBIconListPageControl\")) { try { whenGone(d, \"setHidden:\", 0); d.setHidden_(hide); } catch (e) {} }\n}\n\nlet active = true;\nlet labelHidden = false, dotsHidden = false;\napply();\nonPrefs(apply);\nonSwitch(state => { active = state; applied = \"\"; apply(); });\nevery(2, () => { if (active) apply(); });      // a dock that was made later\n\n// ---- more than four icons in the dock (4..10) ----\n// The method DockPlus (Lober26) uses: the list's layout numbers (portrait/landscape, the active and the\n// provider's configuration), the model's grid size and the list's visible ranges; SpringBoard lays the\n// dock out itself after that. Icon views are scaled to the dock's width. Nothing is saved.\nconst AD_MAX = 10;\nlet adOn = true, adStates = [], adNextScan = 0, adScaled = [];\n\nfunction adIsDock(list) {\n  try { const l = String(list.iconLocation()); return l === 'SBIconLocationDock' || l === 'SBIconLocationFloatingDock'; } catch (e) { return false; }\n}\nfunction adAxis(pair) {\n  if (!Array.isArray(pair) || pair.length !== 2) return -1;\n  return pair.findIndex((n, i) => Number.isInteger(n) && n >= 4 && n <= AD_MAX && pair[1 - i] === 1);\n}\nfunction adConfigs(list) {\n  const out = [list.layout().layoutConfiguration()];\n  if (list.respondsToSelector_('layoutProvider')) {\n    const p = list.layoutProvider();\n    if (p && p.respondsToSelector_('layoutForIconLocation:')) {\n      const s = p.layoutForIconLocation_(list.iconLocation());\n      const c = s && s.layoutConfiguration();\n      if (c) out.push(c);\n    }\n  }\n  return out;\n}\nfunction adRelayout(list, n) {\n  if (list.respondsToSelector_('setVisibleColumnRange:visibleRowRange:')) {\n    const b = list.bounds(), w = b[2], h = b[3];\n    if (w > 0 && h > 0) list.setVisibleColumnRange_visibleRowRange_([0, w >= h ? n : 1], [0, h > w ? n : 1]);\n  }\n  list.setIconsNeedLayout();\n  list.layoutIconsNow();\n}\nfunction adResize(state, target) {\n  const list = state.list, model = list.model(), cfgs = adConfigs(list);\n  const grid = model.gridSize(), i = adAxis(grid);\n  if (i < 0 || grid[i] !== model.maxNumberOfIcons()) throw Error('unsupported model grid ' + JSON.stringify(grid));\n  if (grid[i] !== 4 && grid[i] !== state.last && grid[i] !== target) throw Error('another dock configuration is active');\n  const changes = [];\n  for (const cfg of cfgs) for (const o of ['Portrait', 'Landscape']) {\n    const a = cfg.call('numberOf' + o + 'Columns'), b = cfg.call('numberOf' + o + 'Rows'), pair = [a, b];\n    const j = adAxis(pair);\n    if (o === 'Landscape' && a === 0 && b === 0) continue;\n    if (j < 0) throw Error('unsupported ' + o + ' ' + a + 'x' + b);\n    if (pair[j] !== 4 && pair[j] !== state.last && pair[j] !== target) throw Error('another dock layout is active');\n    if (pair[j] !== target) changes.push([cfg, o + (j ? 'Rows' : 'Columns'), pair[j]]);\n  }\n  if (grid[i] === target && !changes.length) {\n    state.model = model;\n    if (state.ranged !== target) { adRelayout(list, target); state.ranged = target; log('ArcDock icons: relayout at ' + target); }\n    return;\n  }\n  if (grid[i] !== target && !model.respondsToSelector_('setGridSize:')) throw Error('setGridSize: unavailable');\n  if (target < grid[i]) {\n    const used = model.respondsToSelector_('numberOfIcons') ? model.numberOfIcons() : list.icons().length;\n    if (!Number.isInteger(used) || used > target) throw Error('remove extra icons before reducing to ' + target);\n  }\n  const undo = [];\n  try {\n    for (const [cfg, key, old] of changes) {\n      if (cfg.call('numberOf' + key) === target) continue;\n      undo.push(() => cfg.call('setNumberOf' + key + ':', old));\n      cfg.call('setNumberOf' + key + ':', target);\n      if (cfg.call('numberOf' + key) !== target) throw Error('layout unchanged');\n    }\n    if (grid[i] !== target) {\n      const g2 = grid.slice(); g2[i] = target;\n      undo.push(() => model.setGridSize_(grid));\n      model.setGridSize_(g2);\n      if (model.maxNumberOfIcons() !== target) throw Error('capacity unchanged');\n    }\n    adRelayout(list, target);\n    if (model.maxNumberOfIcons() !== target) throw Error('capacity reset after layout');\n    state.last = target; state.model = model; state.ranged = target;\n    log('ArcDock icons: capacity=' + target + ' configs=' + cfgs.length);\n  } catch (e) {\n    for (const r of undo.reverse()) try { r(); } catch (err) {}\n    if (undo.length) try { adRelayout(list, grid[i]); } catch (err) {}\n    throw e;\n  }\n}\nfunction adTransformMatches(t, s) {\n  return t.length === 6 && t.every((v, i) => Math.abs(v - ((i === 0 || i === 3) ? s : 0)) < 0.0001);\n}\n// how the icons sit in the dock for a shape: [rotation (rad), dx, dy, scaleMul]\nfunction shapeAt(shape, deg, i, n) {\n  const half = (n - 1) / 2, u = half ? (i - half) / half : 0;\n  const rad = deg * Math.PI / 180;\n  // 1.9: stronger, clearly different offsets at the default arcDeg (6) so each shape is visible\n  // on a 10-icon bar. Vertical offsets stay within ~20pt so icons stay inside the dock.\n  if (shape === 'arc') return [u * rad * 1.6, 0, -Math.abs(u) * Math.max(16, deg * 2.2), 1];\n  if (shape === 'fan') return [u * rad * 2.6, 0, -(1 - Math.abs(u)) * Math.max(14, deg * 1.8), 1];\n  if (shape === 'radial') {\n    const a = u * Math.max(rad * 4, 30 * Math.PI / 180);\n    return [a, Math.sin(a) * 24, -Math.abs(u) * 12, 0.94];\n  }\n  if (shape === 'stack3d') return [u * rad * 2.2, -u * 5, -(1 - Math.abs(u)) * 20, 0.82 + 0.18 * (1 - Math.abs(u))];\n  if (shape === 'grid25') return [0, 0, (i % 2) ? 17 : -17, 0.82];\n  return [0, 0, 0, 1];\n}\nfunction adPlace(view, s, rot, dx, dy) {\n  const c = Math.cos(rot), sn = Math.sin(rot);\n  view.setTransform_([s * c, s * sn, -s * sn, s * c, dx, dy]);\n}\n// 1.8: overall icon size + row spacing, folded into the single absolute transform adFit sets.\n// Both are read only while ArcDock is enabled; at their defaults (1.0 / 0) nothing changes vs 1.7.\nfunction adNum(v, d) {\n  const x = Number(v);\n  return Number.isFinite(x) ? x : d;\n}\nfunction adFit(list, n, next) {\n  const b = list.bounds(), w = b[2], h = b[3], vertical = h > w;\n  if (!(w > 0 && h > 0)) return;\n  const icons = list.subviews().filter(v => v.isKindOfClass_('SBIconView'));\n  if (!icons.length) return;\n  const centers = icons.map(v => v.center()[vertical ? 1 : 0]).sort((x, y) => x - y);\n  let pitch = Math.max(w, h) / Math.max(n, icons.length);\n  for (let i = 1; i < centers.length; i++) pitch = Math.min(pitch, centers[i] - centers[i - 1]);\n  if (!(pitch > 4)) return;\n  const cap = Math.max(1, Math.min(1.2, Number(pref('iconScale')) || 1));\n  const shape = String(pref('shape') || 'bar');\n  const deg = Number(pref('arcDeg')) || 6;\n  const enabled = !!pref('enabled');\n  const allMul = enabled ? Math.max(0.6, Math.min(1.4, adNum(pref('allIconScale'), 1))) : 1;\n  let gap = enabled ? Math.max(-6, Math.min(16, adNum(pref('iconSpacing'), 0))) : 0;\n  const order = icons.slice().sort((x, y) => x.center()[vertical ? 1 : 0] - y.center()[vertical ? 1 : 0]);\n  const count = order.length, mid = (count - 1) / 2;\n  // pass 1: the 1.7 scale of every icon, times allIconScale; remember which views we may write\n  const items = order.map((view, idx) => {\n    const vb = view.bounds(), vw = vb[2], vh = vb[3];\n    const sp = shapeAt(shape, deg, idx, count);\n    const s = Math.min(cap, (pitch - 4) / (vertical ? vh : vw), Math.min(w, h) / (vertical ? vw : vh)) * sp[3];\n    const old = adScaled.find(e => e.view.isEqual_(view));\n    const t = view.transform();\n    const same = (arr) => t.length === 6 && arr && t.every((v, k) => Math.abs(v - arr[k]) < 0.0001);\n    // 1.9: always re-apply our absolute transform. The old guard skipped an icon whenever its\n    // transform was neither identity nor exactly our last one (e.g. after SpringBoard relaid it\n    // out), and it could then stay skipped. ArcDock owns dock icon transforms while enabled.\n    const writable = true;\n    // size of the icon along the row after rotation\n    const c = Math.cos(sp[0]), sn = Math.sin(sp[0]);\n    const along = vertical ? Math.abs(sn) * vw + Math.abs(c) * vh : Math.abs(c) * vw + Math.abs(sn) * vh;\n    return { view, idx, sp, s, writable, along };\n  });\n  // No-overlap clamp, only when a new control is off its default. Neighbouring centres end up\n  // pitch + gap apart (shape offsets ignored, so conservative): keep the widest icon along the\n  // row <= pitch + gap - 1. A negative gap is limited first; a bigger allIconScale is then\n  // limited to the room left, but never below the 1.7 size.\n  let mul = allMul;\n  if (allMul !== 1 || gap !== 0) {\n    const base = Math.max.apply(null, items.map(it => (it.s > 0 ? it.s * it.along : 0)));\n    if (gap < 0 && base > 0) gap = Math.max(gap, Math.min(0, base * Math.min(allMul, 1) + 1 - pitch));\n    if (allMul > 1 && base > 0) {\n      const room = pitch + gap - 1;\n      if (base * allMul > room) mul = Math.max(1, Math.min(allMul, room / base));\n    }\n  }\n  items.forEach(it => {\n    if (!(it.s > 0) || !it.writable) return;\n    const s = it.s * mul;\n    const sp = it.sp;\n    let dx = sp[1], dy = sp[2];\n    if (gap !== 0) {\n      const shift = (it.idx - mid) * gap;\n      if (vertical) dy += shift; else dx += shift;\n    }\n    const c = Math.cos(sp[0]), sn = Math.sin(sp[0]);\n    const nt = [s * c, s * sn, -s * sn, s * c, dx, dy];\n    adPlace(it.view, s, sp[0], dx, dy);\n    next.push({ view: it.view, t: nt });\n  });\n}\nfunction adScan() {\n  const found = [];\n  let lists = [];\n  try { lists = views('SBIconListView'); } catch (e) { log('ArcDock icons: scan ' + e); }\n  for (const list of lists) try {\n    if (!adIsDock(list) || !list.window()) continue;\n    found.push(adStates.find(s => s.list.isEqual_(list)) || { list, last: 4 });\n  } catch (e) {}\n  if (!found.length) log('ArcDock icons: dock list not found (' + lists.length + ' lists)');\n  return found;\n}\n\n// 1.10: icon silhouette (Icon shape) + icon fade, on the icon image view only, so labels and badges stay.\n// Originals are saved the first time ArcDock touches an image view and put back when the pref returns to\n// none / 1.0, when ArcDock is turned off, or when the icon leaves the dock. Re-applied every adUpdate pass.\nlet adStyled = [];      // { view, radius, masks, curve, mask, alpha }\nlet adSwitchOn = true;  // the ArcDock switch in the Tweaks tab\nlet adStyleLogged = false;\n\nfunction adImageViewOf(icon) {\n  for (const name of [\"iconImageView\", \"_iconImageView\", \"currentImageView\"]) {\n    try {\n      if (!icon.respondsToSelector_(name)) continue;\n      const v = icon.call(name);\n      if (v && v.respondsToSelector_(\"layer\")) return v;\n    } catch (e) {}\n  }\n  try {\n    for (const s of icon.subviews() || []) {\n      const n = String(s.class());\n      if (/IconImage/i.test(n) && !/Badge/i.test(n)) return s;\n    }\n  } catch (e) {}\n  return null;\n}\n\nfunction adDockIconViews() {\n  const out = [];\n  const add = (v) => { try { if (!out.some(x => x.isEqual_(v))) out.push(v); } catch (e) {} };\n  for (const st of adStates) {\n    try { for (const v of st.list.subviews() || []) { try { if (v.isKindOfClass_(\"SBIconView\")) add(v); } catch (e) {} } } catch (e) {}\n  }\n  for (const v of dockIcons()) add(v);\n  return out;\n}\n\nfunction adRememberStyle(view) {\n  const old = adStyled.find(e => e.view.isEqual_(view));\n  if (old) return old;\n  const l = view.layer();\n  const e = { view, radius: 0, masks: false, curve: null, mask: null, alpha: 1 };\n  try { e.radius = Number(l.cornerRadius()) || 0; } catch (err) {}\n  try { e.masks = !!l.masksToBounds(); } catch (err) {}\n  try { if (l.respondsToSelector_(\"cornerCurve\")) { const c = l.cornerCurve(); if (c) e.curve = String(c); } } catch (err) {}\n  try { const m = l.mask(); if (m) e.mask = m; } catch (err) {}\n  try { const a = Number(view.alpha()); if (Number.isFinite(a)) e.alpha = a; } catch (err) {}\n  adStyled.push(e);\n  return e;\n}\n\nfunction adRestoreStyle(e) {\n  try {\n    const l = e.view.layer();\n    l.setCornerRadius_(e.radius);\n    l.setMasksToBounds_(e.masks);\n    if (e.curve) try { l.setCornerCurve_(e.curve); } catch (err) {}\n    try { const m = l.mask(); if ((m ? true : false) !== (e.mask ? true : false)) l.setMask_(e.mask); } catch (err) {}\n  } catch (err) {}\n  try { if (Math.abs(Number(e.view.alpha()) - e.alpha) > 0.005) e.view.setAlpha_(e.alpha); } catch (err) {}\n}\n\nfunction adApplyIconStyle() {\n  const live = adSwitchOn && !!pref(\"enabled\");\n  let shape = live ? adIconMaskPref() : \"none\";\n  if (shape !== \"circle\" && shape !== \"rounded\" && shape !== \"square\") shape = \"none\";\n  let fade = live ? adNum(pref(\"iconFade\"), 1) : 1;\n  fade = Math.max(0.3, Math.min(1, fade));\n  const wantMask = shape !== \"none\", wantFade = fade < 0.995;\n  const styled = [];\n  if (wantMask || wantFade) {\n    for (const icon of adDockIconViews()) {\n      const img = adImageViewOf(icon);\n      if (!img) {\n        if (!adStyleLogged) { adStyleLogged = true; log(\"ArcDock: icon image view not found on\", String(icon.class())); }\n        continue;\n      }\n      try {\n        const e = adRememberStyle(img);\n        styled.push(e);\n        const l = img.layer();\n        if (wantMask) {\n          const b = img.bounds(), side = Math.min(Number(b[2]) || 0, Number(b[3]) || 0);\n          if (side > 1) {\n            const r = shape === \"circle\" ? side / 2 : shape === \"rounded\" ? side * 0.26 : 0;\n            // the system squircle is a mask on the image layer; drop it so our clip is the one that shows\n            try { if (l.mask()) l.setMask_(null); } catch (err) {}\n            if (Math.abs(Number(l.cornerRadius()) - r) > 0.01) l.setCornerRadius_(r);\n            if (!l.masksToBounds()) l.setMasksToBounds_(true);\n            if (e.curve) try { l.setCornerCurve_(\"circular\"); } catch (err) {}\n          }\n        } else {\n          l.setCornerRadius_(e.radius);\n          l.setMasksToBounds_(e.masks);\n          if (e.curve) try { l.setCornerCurve_(e.curve); } catch (err) {}\n          try { const m = l.mask(); if ((m ? true : false) !== (e.mask ? true : false)) l.setMask_(e.mask); } catch (err) {}\n        }\n        const a = wantFade ? fade : e.alpha;\n        if (Math.abs(Number(img.alpha()) - a) > 0.005) img.setAlpha_(a);\n      } catch (err) { log(\"ArcDock: icon style\", err); }\n    }\n  }\n  // put back every image view we styled before but no longer style (pref back to default, disabled, or gone)\n  const keep = [];\n  for (const e of adStyled) {\n    if (styled.some(x => x.view.isEqual_(e.view))) { keep.push(e); continue; }\n    adRestoreStyle(e);\n  }\n  adStyled = keep;\n}\n\nfunction adUpdate() {\n  const now = Date.now(), next = [];\n  const enabled = !!pref('enabled');\n  if ((adOn || enabled) && now >= adNextScan) { adStates = adScan(); adNextScan = now + 30000; }\n  const want = Math.min(AD_MAX, Math.max(4, Math.round(Number(pref('icons')) || 10)));\n  for (const st of adStates) try {\n    if (adOn && !st.list.window()) { adNextScan = 0; continue; }\n    adResize(st, adOn ? want : 4);\n    if (adOn || enabled) adFit(st.list, want, next);\n  } catch (e) { log('ArcDock icons: ' + e); }\n  // 1.9: only restore icons ArcDock no longer manages (disabled, or gone from the dock list).\n  // Before, this also reset icons that adFit had just re-applied in this same pass, so shapes\n  // and the fit scale were wiped every other pass.\n  for (const e of adScaled) try {\n    if (next.some(n => n.view.isEqual_(e.view))) continue;\n    const t = e.view.transform();\n    if (t.length === 6 && e.t && t.every((v, k) => Math.abs(v - e.t[k]) < 0.0001)) e.view.setTransform_([1, 0, 0, 1, 0, 0]);\n  } catch (err) {}\n  adScaled = next;\n  try { adApplyIconStyle(); } catch (e) { log('ArcDock: icon style ' + e); }\n}\nfunction adCopy(source, orig) {\n  const copy = orig();\n  if (!adOn || !copy) return copy;\n  try {\n    const owner = adStates.find(s => s.last > 4 && s.model && s.model.isEqual_(source));\n    if (!owner || copy.isEqual_(source) || copy.maxNumberOfIcons() !== 4) return copy;\n    const grid = copy.gridSize(), i = adAxis(grid);\n    if (i >= 0 && grid[i] === 4 && source.maxNumberOfIcons() === owner.last && copy.respondsToSelector_('setGridSize:')) {\n      const g2 = grid.slice(); g2[i] = owner.last;\n      copy.setGridSize_(g2);\n    }\n  } catch (e) {}\n  return copy;\n}\ntry { hook('SBIconListModel', 'copyWithZone:', adCopy); } catch (e) { log('ArcDock icons: hook ' + e); }\nfunction adConfigure() { adOn = !!pref('iconsOn') && !!pref('enabled'); adNextScan = 0; adUpdate(); }\nonPrefs(adConfigure);\nonSwitch(on => { adSwitchOn = on; adOn = on && !!pref('iconsOn'); adNextScan = 0; adUpdate(); });\nevery(3, () => { if (adOn || !!pref('enabled')) adUpdate(); });\nadOn = !!pref('iconsOn') && !!pref('enabled');\nadUpdate();\n"
+}
