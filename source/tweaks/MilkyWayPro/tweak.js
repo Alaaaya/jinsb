@@ -1,4 +1,4 @@
-// MilkyWay Pro 1.1 - full themes for built-in MilkyWay floating windows.
+// MilkyWay Pro 1.2 - full themes for built-in MilkyWay floating windows.
 // 100% event-driven (didMoveToWindow + layoutSubviews + removeFromSuperview + onPrefs + onSwitch):
 // zero polling, zero steady-state writes. Uses iOS 26/27 UIGlassEffect when available,
 // falling back cleanly to UIBlurEffect. A "theme" picks one complete design; "Custom" uses the individual prefs.
@@ -6,7 +6,9 @@
 const MW_TAG_GLASS = 77319;
 const MW_TAG_PILL  = 77320;
 const MW_TAG_LINE  = 77321;
+const MW_TAG_CAPTION = 77322;
 const MW_KEY_OPEN  = "alaaya.milkywaypro.open";
+const MW_KEY_PULSE = "alaaya.milkywaypro.pulse";
 
 function mwMap(pairs) {
   const m = {};
@@ -22,7 +24,14 @@ const MW_THEMES = mwMap([
   ["minimal · بسيط", "minimal"],
   ["pastel · باستيل", "pastel"],
   ["solid · صلب", "solid"],
-  ["custom · مخصص", "custom"]
+  ["custom · مخصص", "custom"],
+  // 1.2 themes
+  ["stage · ستيج مانجر", "stage"],
+  ["island · الجزيرة", "island"],
+  ["polaroid · بولارويد", "polaroid"],
+  ["win11 · ويندوز ١١", "win11"],
+  ["cyber · سايبر", "cyber"],
+  ["sticker · ستيكر", "sticker"]
 ]);
 const MW_GLASS = mwMap([
   ["liquid · زجاج سائل", "liquid"],
@@ -45,7 +54,9 @@ const MW_ANIM = mwMap([
 
 // Complete designs. material: liquid | clear | tinted | ultraThin | dark | light | solid
 // bar: pill | minimal (hairline) | hidden (chrome hidden, faint pill) | bare (chrome hidden, nothing added) | macos (tinted bar, centered title)
-// buttons: stock (leave MilkyWay's own) | traffic | mono | hidden (only close dot)
+// buttons: stock (leave MilkyWay's own) | traffic | mono | hidden (only close dot) | win11 (square, clear, glyphs)
+// 1.2 optional keys: frame [top, side, bottom] (polaroid paper margins), tilt "stage" | "polaroid", island, caption,
+//   font "mono" | "hand", pulse (one repeating CABasicAnimation on the border), squareButtons
 const MW_THEME_DEFS = {
   liquid:  { material: "liquid",   tint: "",         radius: 30, curve: "continuous", shadow: { on: true,  color: "000000", opacity: 0.28, radius: 24, offset: [0, 12] },
              borderW: 0.5, border: "FFFFFF55", bar: "pill",    barColor: "",         titleColor: "",         buttons: "stock",   accent: "0A84FFCC", anim: "spring", opacity: 1.0 },
@@ -64,7 +75,33 @@ const MW_THEME_DEFS = {
              overlay: "F3D9FA40" },
   solid:   { material: "solid",    tint: "",         radius: 8,  curve: "circular",   shadow: { on: true,  color: "000000", opacity: 0.45, radius: 18, offset: [0, 10] },
              borderW: 0.5, border: "FFFFFF1F", bar: "minimal", barColor: "1C1C1EFF", titleColor: "FFFFFFFF", buttons: "stock",   accent: "0A84FFFF", anim: "spring", opacity: 1.0,
-             solidBg: "1C1C1EFF" }
+             solidBg: "1C1C1EFF" },
+
+  // ---- 1.2 ----
+  // Stage Manager: big card, radius 38, no title bar (tiny grabber only), slight 3D tilt, deep soft shadow
+  stage:   { material: "light",    tint: "",         radius: 38, curve: "continuous", shadow: { on: true,  color: "000000", opacity: 0.42, radius: 34, offset: [0, 22] },
+             borderW: 0.5, border: "FFFFFF66", bar: "stage",   barColor: "",         titleColor: "",         buttons: "hidden",  accent: "",         anim: "spring", opacity: 1.0,
+             tilt: "stage" },
+  // Island: black capsule header like the Dynamic Island, opens scaling out from the top centre
+  island:  { material: "dark",     tint: "",         radius: 40, curve: "continuous", shadow: { on: true,  color: "000000", opacity: 0.40, radius: 22, offset: [0, 10] },
+             borderW: 0,   border: "00000000", bar: "island",  barColor: "",         titleColor: "FFFFFFFF", buttons: "mono",    accent: "",         anim: "island", opacity: 1.0,
+             island: true },
+  // Polaroid: thick white paper frame, bigger bottom margin with the app name in a handwritten-style font, 1.5 degree rotation
+  polaroid:{ material: "solid",    tint: "",         radius: 4,  curve: "circular",   shadow: { on: true,  color: "000000", opacity: 0.30, radius: 14, offset: [3, 8] },
+             borderW: 0.5, border: "0000001A", bar: "polaroid",barColor: "FAF8F2FF", titleColor: "",         buttons: "hidden",  accent: "",         anim: "fade",   opacity: 1.0,
+             solidBg: "FAF8F2FF", frame: [12, 12, 50], tilt: "polaroid", caption: true },
+  // Windows 11: flat Mica-tinted bar, square minimise/maximise/close glyphs on the right, 8 pt radius, 1 px border
+  win11:   { material: "light",    tint: "",         radius: 8,  curve: "circular",   shadow: { on: true,  color: "000000", opacity: 0.25, radius: 16, offset: [0, 8] },
+             borderW: 1.0, border: "8A8A8A99", bar: "win11",   barColor: "F3F3F3F2", titleColor: "1B1B1BFF", buttons: "win11",   accent: "",         anim: "fade",   opacity: 1.0,
+             overlay: "F3F3F3B8", squareButtons: true },
+  // Cyber: black body, neon cyan border with a cheap pulse to magenta, monospaced title
+  cyber:   { material: "solid",    tint: "",         radius: 6,  curve: "circular",   shadow: { on: true,  color: "00F0FF", opacity: 0.55, radius: 10, offset: [0, 0] },
+             borderW: 2.0, border: "00F0FFFF", bar: "cyber",   barColor: "05060AFF", titleColor: "00F0FFFF", buttons: "mono",    accent: "FF2BD6CC", anim: "spring", opacity: 1.0,
+             solidBg: "05060AFF", font: "mono", pulse: true },
+  // Sticker: thick 4 pt coloured outline, hard offset cartoon shadow (no blur), playful radius
+  sticker: { material: "solid",    tint: "",         radius: 26, curve: "continuous", shadow: { on: true,  color: "1B1B2F", opacity: 1.0,  radius: 0,  offset: [6, 6] },
+             borderW: 4.0, border: "1B1B2FFF", bar: "sticker", barColor: "FFD84DFF", titleColor: "1B1B2FFF", buttons: "stock",   accent: "FF6B9DFF", anim: "spring", opacity: 1.0,
+             solidBg: "FFF6D6FF" }
 };
 
 let mwActive = true;
@@ -109,7 +146,9 @@ function mwConfig() {
       theme, material: d.material, tint: d.tint || "", overlay: d.overlay || "", solidBg: d.solidBg || "",
       radius: d.radius, curve: d.curve, shadow: d.shadow,
       borderW: d.borderW, border: d.border, bar: d.bar, barColor: d.barColor || "", titleColor: d.titleColor || "",
-      buttons: d.buttons, accent: d.accent || "", anim: d.anim, opacity: d.opacity
+      buttons: d.buttons, accent: d.accent || "", anim: d.anim, opacity: d.opacity,
+      frame: d.frame || null, tilt: d.tilt || "", island: !!d.island, caption: !!d.caption,
+      font: d.font || "", pulse: !!d.pulse, squareButtons: !!d.squareButtons
     };
   }
   const glass = mwChoice("glassStyle", MW_GLASS, "liquid");
@@ -128,7 +167,8 @@ function mwConfig() {
     buttons: "stock",
     accent: String(pref("accentColor") || "0A84FFCC").trim(),
     anim: mwChoice("animStyle", MW_ANIM, "spring"),
-    opacity: Math.max(0.5, Math.min(1.0, mwNum(pref("windowOpacity"), 1.0)))
+    opacity: Math.max(0.5, Math.min(1.0, mwNum(pref("windowOpacity"), 1.0))),
+    frame: null, tilt: "", island: false, caption: false, font: "", pulse: false, squareButtons: false
   };
 }
 function mwUsesEffect(cfg) { return cfg.material !== "solid"; }
@@ -328,6 +368,338 @@ function mwEnsureGlass(win, rec, cfg) {
   rec.glassKey = gKey;
 }
 
+
+// ======================= 1.2 helpers =======================
+// Everything below only acts for the six 1.2 themes (or to undo them). Each call is guarded so a
+// missing selector on some iOS build just skips that decoration.
+
+function mwRect(v, sel) { try { const r = v.call(sel); return r ? [Number(r[0]) || 0, Number(r[1]) || 0, Number(r[2]) || 0, Number(r[3]) || 0] : null; } catch (e) { return null; } }
+function mwSameRect(a, b) { return a && b && Math.abs(a[0] - b[0]) < 0.5 && Math.abs(a[1] - b[1]) < 0.5 && Math.abs(a[2] - b[2]) < 0.5 && Math.abs(a[3] - b[3]) < 0.5; }
+function mwAffineRot(deg) { const t = deg * Math.PI / 180; return [Math.cos(t), Math.sin(t), -Math.sin(t), Math.cos(t), 0, 0]; }
+const MW_IDENTITY_2D = [1, 0, 0, 1, 0, 0];
+const MW_IDENTITY_3D = [1, 0, 0, 0,  0, 1, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1];
+
+// Record originals that 1.1 never touched (only once per window).
+function mwRemember12(rec, parts) {
+  if (rec.o12) return rec.o12;
+  const o = { cons: [], font: null, btnFrame: {}, btnMask: {}, tbFrame: null, tbRadius: 0, tbClips: false, btnRadius: {}, btnTitle: {}, transform: null };
+  const win = rec.win;
+  if (parts.mainView) {
+    try {
+      for (const c of win.constraints() || []) {
+        let f = null, s2 = null, fa = -1, sa = -1;
+        try { f = c.firstItem(); } catch (e) {}
+        try { s2 = c.secondItem(); } catch (e) {}
+        try { fa = Number(c.firstAttribute()); } catch (e) {}
+        try { sa = Number(c.secondAttribute()); } catch (e) {}
+        const fm = f && f.isEqual_(parts.mainView), sm = s2 && s2.isEqual_(parts.mainView);
+        if (!fm && !sm) continue;
+        // attribute on the mainView side: 1 left, 2 right, 3 top, 4 bottom, 5 leading, 6 trailing
+        const attr = fm ? fa : sa;
+        const sign = fm ? 1 : -1; // mainView.attr = other + k  vs  other.attr = mainView - k
+        let k = 0; try { k = Number(c.constant()) || 0; } catch (e) {}
+        o.cons.push({ c, attr, sign, k });
+      }
+    } catch (e) {}
+  }
+  if (parts.titleLabel) { try { o.font = parts.titleLabel.font(); } catch (e) {} }
+  if (parts.titleBar) {
+    o.tbFrame = mwRect(parts.titleBar, "frame");
+    try { o.tbRadius = Number(parts.titleBar.layer().cornerRadius()) || 0; } catch (e) {}
+    try { o.tbClips = !!parts.titleBar.clipsToBounds(); } catch (e) {}
+  }
+  for (const [n, b] of [["close", parts.closeBtn], ["min", parts.minBtn], ["max", parts.maxBtn], ["size", parts.sizeBtn]]) {
+    if (!b) continue;
+    try { o.btnRadius[n] = Number(b.layer().cornerRadius()) || 0; } catch (e) {}
+    try { o.btnTitle[n] = b.respondsToSelector_("titleForState:") ? b.titleForState_(0) : null; } catch (e) { o.btnTitle[n] = null; }
+    o.btnFrame[n] = mwRect(b, "frame");
+    try { o.btnMask[n] = b.respondsToSelector_("autoresizingMask") ? Number(b.autoresizingMask()) : null; } catch (e) { o.btnMask[n] = null; }
+  }
+  try { const t = win.transform(); if (t && t.length >= 6) o.transform = t; } catch (e) {}
+  rec.o12 = o;
+  rec.x12 = { frame: false, tilt: "", island: false, font: false, square: false, pulse: false, caption: false };
+  return o;
+}
+
+// Polaroid paper margins: move mainView's Auto Layout constraints inwards. Returns false if unavailable.
+function mwApplyFrame(rec, parts, frame) {
+  const o = rec.o12;
+  if (!parts.mainView || !o.cons.length) return false;
+  let done = 0;
+  for (const e of o.cons) {
+    let inset = null;
+    if (e.attr === 3) inset = frame[0];
+    else if (e.attr === 1 || e.attr === 5) inset = frame[1];
+    else if (e.attr === 2 || e.attr === 6) inset = -frame[1];
+    else if (e.attr === 4) inset = -frame[2];
+    if (inset === null) continue;
+    try { e.c.setConstant_(e.k + e.sign * inset); done++; } catch (err) {}
+  }
+  rec.x12.frame = done > 0;
+  return done > 0;
+}
+function mwRestoreFrame(rec) {
+  if (!rec.x12 || !rec.x12.frame) return;
+  for (const e of rec.o12.cons) { try { e.c.setConstant_(e.k); } catch (err) {} }
+  rec.x12.frame = false;
+}
+
+function mwFont(kind, size) {
+  try {
+    const F = cls("UIFont");
+    if (kind === "mono") {
+      if (F.respondsToSelector_("monospacedSystemFontOfSize:weight:")) return F.monospacedSystemFontOfSize_weight_(size, 0.3);
+      return F.fontWithName_size_("Menlo-Bold", size);
+    }
+    if (kind === "hand") {
+      for (const n of ["Noteworthy-Bold", "BradleyHandITCTT-Bold", "MarkerFelt-Wide"]) {
+        try { const f = F.fontWithName_size_(n, size); if (f) return f; } catch (e) {}
+      }
+      // rounded system font fallback
+      try {
+        const base = F.systemFontOfSize_weight_(size, 0.3);
+        const d = base.fontDescriptor();
+        if (d.respondsToSelector_("fontDescriptorWithDesign:")) {
+          const rd = d.fontDescriptorWithDesign_("UIFontDescriptorSystemDesignRounded");
+          if (rd) return F.fontWithDescriptor_size_(rd, size);
+        }
+      } catch (e) {}
+    }
+  } catch (e) {}
+  return null;
+}
+
+// Tilt / rotation. Stage: perspective rotateY on the layer (model kept by Core Animation, no per-frame work).
+// Polaroid: small 2D rotation on the view transform (skipped if MilkyWay itself rotated the window).
+function mwApplyTilt(win, rec, tilt) {
+  const x = rec.x12;
+  if (x.tilt && x.tilt !== tilt) mwRestoreTilt(win, rec);
+  if (!tilt) return;
+  try {
+    if (tilt === "stage") {
+      const a = 7 * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+      const m = [c, 0, -sn, 0,   0, 1, 0, 0,   sn, 0, c, -1 / 900,   0, 0, 0, 1];
+      win.layer().setTransform_(m);
+      x.tilt = "stage";
+    } else if (tilt === "polaroid") {
+      let cur = null;
+      try { cur = win.transform(); } catch (e) {}
+      const rotatedByMW = cur && cur.length >= 6 && !(Math.abs(cur[1]) < 0.001 && Math.abs(cur[2]) < 0.001) && x.tilt !== "polaroid"
+        && !(rec.o12.transform && mwSameAffine(cur, rec.o12.transform));
+      if (rotatedByMW) return;
+      win.setTransform_(mwAffineRot(-1.5));
+      x.tilt = "polaroid";
+    }
+  } catch (e) { log("MilkyWayPro: tilt", e); }
+}
+function mwSameAffine(a, b) { for (let i = 0; i < 6; i++) if (Math.abs((Number(a[i]) || 0) - (Number(b[i]) || 0)) > 0.001) return false; return true; }
+function mwRestoreTilt(win, rec) {
+  const x = rec.x12;
+  if (!x || !x.tilt) return;
+  try {
+    if (x.tilt === "stage") win.layer().setTransform_(MW_IDENTITY_3D);
+    else if (x.tilt === "polaroid") win.setTransform_(rec.o12.transform || MW_IDENTITY_2D);
+  } catch (e) {}
+  x.tilt = "";
+}
+
+// Island capsule header geometry (called on style + layout; writes only when the frame differs).
+function mwIslandHeader(parts, rec, on) {
+  const tb = parts.titleBar;
+  if (!tb) return;
+  const o = rec.o12;
+  if (on) {
+    const base = o.tbFrame || [0, 0, 200, 24];
+    let pw = 0;
+    try { pw = Number(tb.superview().bounds()[2]) || 0; } catch (e) {}
+    if (!(pw > 10)) pw = base[2];
+    const h = 26, w = Math.max(120, Math.min(pw - 56, 230));
+    const want = [(pw - w) / 2, 7, w, h];
+    const cur = mwRect(tb, "frame");
+    if (!mwSameRect(cur, want)) { try { tb.setFrame_(want); } catch (e) {} }
+    if (!rec.x12.island) {
+      try { const l = tb.layer(); l.setCornerRadius_(h / 2); if (l.respondsToSelector_("setCornerCurve:")) l.setCornerCurve_("continuous"); tb.setClipsToBounds_(true); } catch (e) {}
+      rec.x12.island = true;
+    }
+  } else if (rec.x12.island) {
+    try {
+      let pw = 0; try { pw = Number(tb.superview().bounds()[2]) || 0; } catch (e) {}
+      const base = o.tbFrame || [0, 0, pw, 24];
+      tb.setFrame_([0, 0, pw > 10 ? pw : base[2], base[3] || 24]);
+      tb.layer().setCornerRadius_(o.tbRadius);
+      tb.setClipsToBounds_(o.tbClips);
+    } catch (e) {}
+    rec.x12.island = false;
+  }
+}
+
+function mwCaption(win, rec, parts, cfg) {
+  const old = mwFindTagged(win, MW_TAG_CAPTION);
+  if (!cfg.caption) {
+    if (old) { try { old.removeFromSuperview(); } catch (e) {} }
+    if (rec.x12) rec.x12.caption = false;
+    return;
+  }
+  let text = "";
+  try { if (parts.titleLabel) text = String(parts.titleLabel.text() || ""); } catch (e) {}
+  if (!text) { try { if (win.respondsToSelector_("bundleIdentifier")) text = String(win.bundleIdentifier() || "").split(".").pop(); } catch (e) {} }
+  let cap = old;
+  if (!cap) {
+    try {
+      cap = cls("UILabel").alloc().initWithFrame_([0, 0, 100, 30]);
+      cap.setTag_(MW_TAG_CAPTION);
+      cap.setUserInteractionEnabled_(false);
+      cap.setTextAlignment_(1);
+      whenGone(cap, "removeFromSuperview", 0);
+      win.addSubview_(cap);
+    } catch (e) { return; }
+  }
+  try {
+    cap.setText_(text);
+    cap.setTextColor_(mwHexColor("2B2B2BFF"));
+    const f = mwFont("hand", 20); if (f) cap.setFont_(f);
+  } catch (e) {}
+  rec.x12.caption = true;
+  mwPlaceCaption(win, cfg);
+}
+function mwPlaceCaption(win, cfg) {
+  const cap = mwFindTagged(win, MW_TAG_CAPTION);
+  if (!cap) return;
+  try {
+    const b = win.bounds(), w = Number(b[2]) || 0, h = Number(b[3]) || 0;
+    const bottom = cfg && cfg.frame ? cfg.frame[2] : 50;
+    const want = [10, h - bottom + 6, Math.max(0, w - 20), Math.max(20, bottom - 12)];
+    if (!mwSameRect(mwRect(cap, "frame"), want)) cap.setFrame_(want);
+  } catch (e) {}
+}
+
+function mwPulse(win, rec, on) {
+  const l = win.layer();
+  if (on) {
+    if (rec.x12.pulse) return;
+    try {
+      const a = cls("CABasicAnimation").animationWithKeyPath_("borderColor");
+      a.setFromValue_(mwCG(mwHexColor("00F0FFFF")));
+      a.setToValue_(mwCG(mwHexColor("FF2BD6FF")));
+      a.setDuration_(1.8);
+      a.setAutoreverses_(true);
+      a.setRepeatCount_(1e9);
+      try { a.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeInEaseOut")); } catch (e) {}
+      l.addAnimation_forKey_(a, MW_KEY_PULSE);
+      rec.x12.pulse = true;
+    } catch (e) {}
+  } else if (rec.x12.pulse) {
+    try { l.removeAnimationForKey_(MW_KEY_PULSE); } catch (e) {}
+    rec.x12.pulse = false;
+  }
+}
+
+function mwSquareButtons(parts, rec, on) {
+  const o = rec.o12, x = rec.x12;
+  const list = [["close", parts.closeBtn, "\u2715"], ["max", parts.maxBtn, "\u25A1"], ["min", parts.minBtn, "\u2013"], ["size", parts.sizeBtn, ""]];
+  if (on) {
+    for (const [n, b, glyph] of list) {
+      if (!b) continue;
+      try { b.layer().setCornerRadius_(0); } catch (e) {}
+      if (glyph) {
+        try {
+          b.setTitle_forState_(glyph, 0);
+          if (b.respondsToSelector_("setTitleColor:forState:")) b.setTitleColor_forState_(mwHexColor("1B1B1BFF"), 0);
+          const f = cls("UIFont").systemFontOfSize_(11); if (f && b.respondsToSelector_("titleLabel")) b.titleLabel().setFont_(f);
+        } catch (e) {}
+      }
+    }
+    x.square = true;
+  } else if (x.square) {
+    for (const [n, b] of list) {
+      if (!b) continue;
+      try { b.layer().setCornerRadius_(o.btnRadius[n] || 0); } catch (e) {}
+      if (n !== "size") { try { b.setTitle_forState_(o.btnTitle[n] || "", 0); } catch (e) {} }
+    }
+    x.square = false;
+  }
+}
+
+// Windows 11: minimise, maximise, close as square glyphs on the right (close at the far right).
+// The resize handle moves to the left edge so it stays usable. Frames are re-checked on layout.
+function mwWin11Layout(parts, rec, on) {
+  const x = rec.x12, o = rec.o12;
+  const tb = parts.titleBar;
+  if (!tb) return;
+  if (on) {
+    let tw = 0, th = 24;
+    try { const b = tb.bounds(); tw = Number(b[2]) || 0; th = Number(b[3]) || 24; } catch (e) {}
+    if (!(tw > 40)) return;
+    const bw = 34;
+    const want = {
+      close: [tw - bw, 0, bw, th],
+      max: [tw - 2 * bw, 0, bw, th],
+      min: [tw - 3 * bw, 0, bw, th],
+      size: [0, 0, Math.min(24, th), th]
+    };
+    const map = { close: parts.closeBtn, max: parts.maxBtn, min: parts.minBtn, size: parts.sizeBtn };
+    for (const n of Object.keys(map)) {
+      const b = map[n];
+      if (!b) continue;
+      if (!mwSameRect(mwRect(b, "frame"), want[n])) { try { b.setFrame_(want[n]); } catch (e) {} }
+      // pin to the right edge (FlexibleLeftMargin = 1) except the resize handle, pinned left (FlexibleRightMargin = 4)
+      if (!x.win11) { try { if (b.respondsToSelector_("setAutoresizingMask:")) b.setAutoresizingMask_(n === "size" ? 4 : 1); } catch (e) {} }
+    }
+    x.win11 = true;
+  } else if (x.win11) {
+    const map = { close: parts.closeBtn, max: parts.maxBtn, min: parts.minBtn, size: parts.sizeBtn };
+    for (const n of Object.keys(map)) {
+      const b = map[n];
+      if (!b) continue;
+      try { if (o.btnFrame[n]) b.setFrame_(o.btnFrame[n]); } catch (e) {}
+      try { if (o.btnMask[n] !== null && o.btnMask[n] !== undefined && b.respondsToSelector_("setAutoresizingMask:")) b.setAutoresizingMask_(o.btnMask[n]); } catch (e) {}
+    }
+    x.win11 = false;
+  }
+}
+
+function mwTitleFont(parts, rec, kind) {
+  const lbl = parts.titleLabel;
+  if (!lbl) return;
+  if (kind) {
+    try {
+      let size = 12; try { size = Number(lbl.font().pointSize()) || 12; } catch (e) {}
+      const f = mwFont(kind, kind === "mono" ? size : size + 2);
+      if (f) { lbl.setFont_(f); rec.x12.font = true; }
+    } catch (e) {}
+  } else if (rec.x12.font) {
+    try { if (rec.o12.font) lbl.setFont_(rec.o12.font); } catch (e) {}
+    rec.x12.font = false;
+  }
+}
+
+// Apply or undo all 1.2 decorations for the current theme.
+function mwApply12(win, rec, parts, cfg) {
+  mwRemember12(rec, parts);
+  if (cfg.frame) { if (!rec.x12.frame) mwApplyFrame(rec, parts, cfg.frame); }
+  else mwRestoreFrame(rec);
+  mwApplyTilt(win, rec, cfg.tilt);
+  mwIslandHeader(parts, rec, cfg.island);
+  mwCaption(win, rec, parts, cfg);
+  mwPulse(win, rec, cfg.pulse);
+  mwSquareButtons(parts, rec, cfg.squareButtons);
+  mwWin11Layout(parts, rec, cfg.bar === "win11");
+  mwTitleFont(parts, rec, cfg.font);
+}
+function mwUndo12(rec) {
+  if (!rec.x12) return;
+  const win = rec.win;
+  mwRestoreFrame(rec);
+  mwRestoreTilt(win, rec);
+  const parts = mwParts(win);
+  mwIslandHeader(parts, rec, false);
+  mwCaption(win, rec, parts, { caption: false });
+  mwPulse(win, rec, false);
+  mwSquareButtons(parts, rec, false);
+  mwWin11Layout(parts, rec, false);
+  mwTitleFont(parts, rec, "");
+}
+
 function mwShadowSig(s) { return s.on ? [s.color, s.opacity, s.radius, s.offset[0], s.offset[1]].join(",") : "off"; }
 
 function mwUpdateGeometry(win) {
@@ -337,8 +709,13 @@ function mwUpdateGeometry(win) {
   const cfg = mwConfig();
   const b = win.bounds(), w = Math.round(Number(b[2]) || 0), h = Math.round(Number(b[3]) || 0);
   if (!(w > 10 && h > 10)) return;
-  const gSig = w + "|" + h + "|" + cfg.radius + "|" + mwShadowSig(cfg.shadow) + "|" + cfg.bar;
-  if (rec.geomSig === gSig) return; // 0 writes at steady state
+  const gSig = w + "|" + h + "|" + cfg.radius + "|" + mwShadowSig(cfg.shadow) + "|" + cfg.bar + "|" + (cfg.frame ? cfg.frame.join(",") : "") + "|" + (cfg.island ? "i" : "");
+  // (win11 button frames are checked below on every layout; they only write when they differ)
+  if (rec.geomSig === gSig) {
+    // MilkyWay may re-lay the title bar buttons; put the Windows 11 glyphs back on the right if they moved (no writes otherwise)
+    if (cfg.bar === "win11" && rec.x12) { try { mwWin11Layout(mwParts(win), rec, true); } catch (e) {} }
+    return; // 0 writes at steady state
+  }
   rec.geomSig = gSig;
 
   // shadowPath avoids the offscreen shadow pass
@@ -350,6 +727,21 @@ function mwUpdateGeometry(win) {
   }
   const gv = mwFindTagged(win, MW_TAG_GLASS);
   if (gv) { try { gv.setFrame_(b); } catch (e) {} }
+  if (rec.x12) {
+    try {
+      const parts12 = mwParts(win);
+      if (cfg.island || rec.x12.island) mwIslandHeader(parts12, rec, cfg.island);
+      if (cfg.bar === "win11") mwWin11Layout(parts12, rec, true);
+      if (cfg.caption) {
+        // keep the caption text in sync with the title (cheap read, write only on change)
+        const cap = mwFindTagged(win, MW_TAG_CAPTION);
+        if (cap && parts12.titleLabel) {
+          try { const t = String(parts12.titleLabel.text() || ""); if (t && String(cap.text() || "") !== t) cap.setText_(t); } catch (e) {}
+        }
+        mwPlaceCaption(win, cfg);
+      }
+    } catch (e) {}
+  }
   const parts = mwParts(win);
   if (parts.titleBar) {
     const tb = parts.titleBar.bounds(), tw = Number(tb[2]) || w, th = Number(tb[3]) || 24;
@@ -364,7 +756,27 @@ function mwPlayOpenAnim(win, cfg) {
   if (cfg.anim === "none") return;
   try {
     const l = win.layer();
-    if (cfg.anim === "spring") {
+    if (cfg.anim === "island") {
+      // scale 0.12 -> 1 while keeping the top edge fixed, so the window appears to grow out of the island
+      const h = Number(win.bounds()[3]) || 300;
+      const s0 = 0.12, ty = -(1 - s0) * h / 2;
+      const from = [s0, 0, 0, 0,  0, s0, 0, 0,  0, 0, 1, 0,  0, ty, 0, 1];
+      const SA = cls("CASpringAnimation");
+      let an = null;
+      if (SA) {
+        an = SA.animationWithKeyPath_("transform");
+        an.setDamping_(20); an.setStiffness_(240); an.setMass_(1.0); an.setDuration_(0.5);
+      } else {
+        an = cls("CABasicAnimation").animationWithKeyPath_("transform");
+        an.setDuration_(0.35);
+      }
+      an.setFromValue_(from);
+      an.setToValue_(MW_IDENTITY_3D);
+      l.addAnimation_forKey_(an, MW_KEY_OPEN + ".i");
+      const fo = cls("CABasicAnimation").animationWithKeyPath_("opacity");
+      fo.setFromValue_(0.0); fo.setToValue_(cfg.opacity); fo.setDuration_(0.18);
+      l.addAnimation_forKey_(fo, MW_KEY_OPEN + ".o");
+    } else if (cfg.anim === "spring") {
       const SA = cls("CASpringAnimation");
       if (SA) {
         const sp = SA.animationWithKeyPath_("transform.scale");
@@ -397,7 +809,7 @@ function mwSetBg(v, color) { try { if (v && color) v.setBackgroundColor_(color);
 
 function mwStyleButtons(parts, rec, cfg) {
   const o = rec.orig;
-  const chromeHidden = cfg.bar === "hidden" || cfg.bar === "bare";
+  const chromeHidden = cfg.bar === "hidden" || cfg.bar === "bare" || cfg.bar === "stage" || cfg.bar === "polaroid";
   const hideOthers = chromeHidden || cfg.buttons === "hidden";
   if (parts.minBtn) parts.minBtn.setHidden_(hideOthers ? true : o.minHidden);
   if (parts.maxBtn) parts.maxBtn.setHidden_(hideOthers ? true : o.maxHidden);
@@ -408,6 +820,10 @@ function mwStyleButtons(parts, rec, cfg) {
     mwSetBg(parts.minBtn, mwHexColor("FEBC2E"));
     mwSetBg(parts.maxBtn, mwHexColor("28C840"));
     mwSetBg(parts.sizeBtn, mwHexColor(cfg.accent || "00000022", 0.13));
+  } else if (cfg.buttons === "win11") {
+    // Windows 11: flat, no coloured dots; glyphs are drawn by mwSquareButtons
+    const clear = cls("UIColor").clearColor();
+    mwSetBg(parts.closeBtn, clear); mwSetBg(parts.minBtn, clear); mwSetBg(parts.maxBtn, clear); mwSetBg(parts.sizeBtn, clear);
   } else if (cfg.buttons === "mono") {
     const m = mwRGBA(1, 1, 1, 0.55);
     mwSetBg(parts.closeBtn, m); mwSetBg(parts.minBtn, m); mwSetBg(parts.maxBtn, m);
@@ -419,7 +835,7 @@ function mwStyleButtons(parts, rec, cfg) {
     else mwSetBg(parts.sizeBtn, o.sizeBg);
   }
   if (parts.closeBtn) {
-    if (cfg.buttons === "hidden") parts.closeBtn.setAlpha_(0.6);
+    if (cfg.buttons === "hidden") parts.closeBtn.setAlpha_(cfg.bar === "polaroid" ? 0.55 : (cfg.bar === "stage" ? 0.45 : 0.6));
     else parts.closeBtn.setAlpha_(cfg.bar === "hidden" ? 0.35 : Math.max(o.closeAlpha, 0.92));
   }
 }
@@ -430,17 +846,18 @@ function mwStyleTitleBar(parts, rec, cfg) {
   const tb = parts.titleBar;
   const oldPill = mwFindTagged(tb, MW_TAG_PILL);
   const oldLine = mwFindTagged(tb, MW_TAG_LINE);
-  const wantPill = cfg.bar === "pill" || cfg.bar === "hidden";
-  const wantLine = cfg.bar === "minimal" || cfg.bar === "bare";
+  const wantPill = cfg.bar === "pill" || cfg.bar === "hidden" || cfg.bar === "stage";
+  const wantLine = cfg.bar === "minimal" || cfg.bar === "bare" || cfg.bar === "cyber";
 
-  if (cfg.barColor) mwSetBg(tb, mwHexColor(cfg.barColor));
+  if (cfg.bar === "island") mwSetBg(tb, mwHexColor("000000FF"));
+  else if (cfg.barColor) mwSetBg(tb, mwHexColor(cfg.barColor));
   else if (mwUsesEffect(cfg)) mwSetBg(tb, cls("UIColor").clearColor());
   else mwSetBg(tb, mwRGBA(0.12, 0.13, 0.16, 0.92));
 
   if (!wantPill && oldPill) oldPill.removeFromSuperview();
   if (!wantLine && oldLine) oldLine.removeFromSuperview();
   if (wantPill) {
-    const pc = mwRGBA(1, 1, 1, cfg.bar === "hidden" ? 0.35 : 0.62);
+    const pc = cfg.bar === "stage" ? mwRGBA(0.25, 0.25, 0.28, 0.45) : mwRGBA(1, 1, 1, cfg.bar === "hidden" ? 0.35 : 0.62);
     if (!oldPill) {
       const pill = cls("UIView").alloc().initWithFrame_([0, 0, 38, 4.5]);
       pill.setTag_(MW_TAG_PILL);
@@ -452,7 +869,7 @@ function mwStyleTitleBar(parts, rec, cfg) {
     } else oldPill.setBackgroundColor_(pc);
   }
   if (wantLine) {
-    const lc = cfg.theme === "neon" ? mwHexColor("FF2BD680", 0.5) : mwRGBA(1, 1, 1, 0.24);
+    const lc = cfg.theme === "neon" ? mwHexColor("FF2BD680", 0.5) : (cfg.bar === "cyber" ? mwHexColor("FF2BD6CC", 0.8) : mwRGBA(1, 1, 1, 0.24));
     if (!oldLine) {
       const line = cls("UIView").alloc().initWithFrame_([0, 23.5, 100, 0.5]);
       line.setTag_(MW_TAG_LINE);
@@ -465,12 +882,12 @@ function mwStyleTitleBar(parts, rec, cfg) {
 
   if (parts.titleLabel) {
     const lbl = parts.titleLabel;
-    const chromeHidden = cfg.bar === "hidden" || cfg.bar === "bare";
+    const chromeHidden = cfg.bar === "hidden" || cfg.bar === "bare" || cfg.bar === "stage" || cfg.bar === "polaroid";
     lbl.setHidden_(chromeHidden ? true : o.lblHidden);
     if (!chromeHidden) lbl.setAlpha_(cfg.bar === "pill" ? 0.85 : 0.95);
     const tc = cfg.titleColor ? mwHexColor(cfg.titleColor) : o.lblColor;
     try { if (tc) lbl.setTextColor_(tc); } catch (e) {}
-    try { lbl.setTextAlignment_(cfg.bar === "macos" ? 1 : o.lblAlign); } catch (e) {}
+    try { lbl.setTextAlignment_((cfg.bar === "macos" || cfg.bar === "island") ? 1 : o.lblAlign); } catch (e) {}
   }
   mwStyleButtons(parts, rec, cfg);
 }
@@ -481,7 +898,8 @@ function mwStyleWindow(win, isNew) {
   const rec = mwRemember(win, parts);
   const cfg = mwConfig();
   const sSig = [cfg.theme, cfg.material, cfg.tint, cfg.overlay, cfg.solidBg, cfg.radius, cfg.curve, mwShadowSig(cfg.shadow),
-    cfg.borderW, cfg.border, cfg.bar, cfg.barColor, cfg.titleColor, cfg.buttons, cfg.accent, cfg.opacity].join("|");
+    cfg.borderW, cfg.border, cfg.bar, cfg.barColor, cfg.titleColor, cfg.buttons, cfg.accent, cfg.opacity,
+    cfg.frame ? cfg.frame.join(",") : "", cfg.tilt, cfg.island, cfg.caption, cfg.font, cfg.pulse, cfg.squareButtons].join("|");
   if (rec.styleSig === sSig) {
     mwUpdateGeometry(win);
     return;
@@ -532,6 +950,7 @@ function mwStyleWindow(win, isNew) {
   }
 
   try { mwStyleTitleBar(parts, rec, cfg); } catch (e) { log("MilkyWayPro: titleBar", e); }
+  try { mwApply12(win, rec, parts, cfg); } catch (e) { log("MilkyWayPro: 1.2 theme", e); }
 
   mwUpdateGeometry(win);
   if (isNew) mwPlayOpenAnim(win, cfg);
@@ -539,6 +958,7 @@ function mwStyleWindow(win, isNew) {
 
 function mwRestoreRecord(rec) {
   const win = rec.win, o = rec.orig;
+  try { mwUndo12(rec); } catch (e) {}
   try {
     const gv = mwFindTagged(win, MW_TAG_GLASS);
     if (gv) gv.removeFromSuperview();

@@ -1,10 +1,10 @@
 {
   "id": "com.alaaya.milkywaypro",
   "name": "MilkyWay Pro",
-  "version": "1.1",
+  "version": "1.2",
   "author": "Alaaaya",
   "section": "Multitasking",
-  "description": "Full themes for MilkyWay floating windows: Liquid Glass (iOS 26/27 UIGlassEffect), Clear Glass, Dark Glass, macOS, Neon, Minimal, Frosted Pastel, Solid Pro, or Custom. Continuous corners, soft shadowPath, GPU spring motion. Event-driven with zero background polling.",
+  "description": "15 full themes for MilkyWay floating windows: the 9 from 1.1 plus 6 new designs (Stage Manager, Island, Polaroid, Windows 11, Cyber, Sticker). Continuous corners, soft shadowPath, GPU animations. Event-driven with zero background polling.",
   "prefs": [
     {
       "key": "enabled",
@@ -26,12 +26,18 @@
         "minimal · بسيط",
         "pastel · باستيل",
         "solid · صلب",
-        "custom · مخصص"
+        "custom · مخصص",
+        "stage · ستيج مانجر",
+        "island · الجزيرة",
+        "polaroid · بولارويد",
+        "win11 · ويندوز ١١",
+        "cyber · سايبر",
+        "sticker · ستيكر"
       ]
     },
     {
       "kind": "note",
-      "title": "Each theme is a complete design (material, corners, shadow, border, title bar, buttons, accent, animation, opacity). The individual settings below apply only when Theme is Custom · مخصص.\nكل ثيم تصميم كامل يغيّر شكل النافذة بالكامل. الإعدادات الفردية بالأسفل تعمل فقط عندما يكون الثيم Custom · مخصص."
+      "title": "Each theme is a complete design (material, corners, shadow, border, title bar, buttons, accent, animation, opacity). 15 themes in total. The individual settings below apply only when Theme is Custom · مخصص.\nكل ثيم تصميم كامل يغيّر شكل النافذة بالكامل. ١٥ ثيم بالمجموع. الإعدادات الفردية بالأسفل تعمل فقط عندما يكون الثيم Custom · مخصص."
     },
     {
       "key": "glassStyle",
