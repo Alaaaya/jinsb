@@ -25,7 +25,18 @@ function applyLook(dock) {
     const radius = Number(pref("cornerRadius")) || 0;
     if (radius > 0) layer.setCornerRadius_(radius);
     const bg = String(pref("backgroundMode"));
-    if (bg === "clear") layer.setBackgroundColor_(null);
+    const clear = bg === "clear";
+    const cands = [dock];
+    try { for (const p of views("SBFloatingDockPlatterView")) cands.push(p); } catch (e) {}
+    for (const x of cands) {
+      try {
+        if (!x.respondsToSelector_("sbh_hasGlass")) continue;
+        whenGone(x, "sbh_applyDockGlass", 0);
+        if (clear && x.sbh_hasGlass()) x.sbh_removeGlass();
+        else if (!clear && !x.sbh_hasGlass()) x.sbh_applyDockGlass();
+      } catch (e) {}
+    }
+    if (clear) layer.setBackgroundColor_(null);
     else if (bg === "color" || bg === "gradient") {
       const c = hexColor(pref("bgColor"), 0.85); if (c) layer.setBackgroundColor_(c);
     }
@@ -54,6 +65,7 @@ function addDock(dock, motion, duration, amplitude) {
     else if (motion === "slide") { keyPath = "transform.translation.x"; from = -amplitude; to = amplitude; }
     else if (motion === "bounce") { keyPath = "transform.translation.y"; from = 0; to = -amplitude; }
     else if (motion === "equalizer") { keyPath = "transform.scale.y"; from = 1.0; to = 1.0 + amplitude / 100.0; }
+    else if (motion === "parallax") { keyPath = "transform.translation.x"; from = -amplitude; to = amplitude; }
     const anim = cls("CABasicAnimation").animationWithKeyPath_(keyPath);
     anim.setDuration_(duration);
     anim.setFromValue_(from);
@@ -66,22 +78,45 @@ function addDock(dock, motion, duration, amplitude) {
   } catch (e) { log("ArcDock: add", e); }
 }
 
+let applied = "";
+
 function apply() {
   const on = !!pref("enabled");
-  const motion = String(pref("motion"));
-  const duration = Number(pref("duration"));
-  const amplitude = Number(pref("amplitude"));
+  const motion = String(pref("motion") || "bob");
+  const duration = Number(pref("duration")) || 0.9;
+  const amplitude = Number(pref("amplitude")) || 8;
+  const sig = (on ? "1" : "0") + "|" + motion + "|" + duration + "|" + amplitude;
+  const changed = sig !== applied;
+  applied = sig;
   for (const dock of docks()) {
     applyLook(dock);
-    if (!on || motion === "off") clearDock(dock);
-    else addDock(dock, motion, duration, amplitude);
+    if (changed) clearDock(dock);
+    if (!on || motion === "off") continue;
+    if (changed || !dock.layer().animationForKey_(KEY)) addDock(dock, motion, duration, amplitude);
   }
+  applyLabels();
+  applyDots();
+  try { if (adOn) adUpdate(); } catch (e) {}
+}
+
+function applyLabels() {
+  const hide = !!pref("enabled") && !!pref("hideLabels");
+  if (hide === labelHidden) return;
+  labelHidden = hide;
+  for (const v of views("SBIconView")) try { v.setIconLabelAlpha_(hide ? 0 : 1); } catch (e) {}
+}
+function applyDots() {
+  const hide = !!pref("enabled") && !!pref("hidePageDots");
+  if (hide === dotsHidden) return;
+  dotsHidden = hide;
+  for (const d of views("SBIconListPageControl")) { try { whenGone(d, "setHidden:", 0); d.setHidden_(hide); } catch (e) {} }
 }
 
 let active = true;
+let labelHidden = false, dotsHidden = false;
 apply();
 onPrefs(apply);
-onSwitch(state => { active = state; apply(); });
+onSwitch(state => { active = state; applied = ""; apply(); });
 every(2, () => { if (active) apply(); });      // a dock that was made later
 
 // ---- more than four icons in the dock (4..10) ----
@@ -169,7 +204,21 @@ function adResize(state, target) {
 function adTransformMatches(t, s) {
   return t.length === 6 && t.every((v, i) => Math.abs(v - ((i === 0 || i === 3) ? s : 0)) < 0.0001);
 }
-function adScale(view, s) { view.setTransform_([s, 0, 0, s, 0, 0]); }
+// how the icons sit in the dock for a shape: [rotation (rad), dx, dy, scaleMul]
+function shapeAt(shape, deg, i, n) {
+  const half = (n - 1) / 2, u = half ? (i - half) / half : 0;
+  const rad = deg * Math.PI / 180;
+  if (shape === 'arc') return [u * rad, 0, -Math.abs(u) * deg * 1.6, 1];
+  if (shape === 'fan') return [u * rad * 1.8, 0, -(1 - Math.abs(u)) * deg * 0.8, 1];
+  if (shape === 'radial') { const a = u * rad * 2; return [a, Math.sin(a) * deg * 3, -(1 - Math.cos(a)) * deg * 3, 1]; }
+  if (shape === 'stack3d') return [u * rad * 1.5, 0, -(1 - Math.abs(u)) * 14, 0.92];
+  if (shape === 'grid25') return [0, 0, (i % 2) ? 16 : -16, 0.86];
+  return [0, 0, 0, 1];
+}
+function adPlace(view, s, rot, dx, dy) {
+  const c = Math.cos(rot), sn = Math.sin(rot);
+  view.setTransform_([s * c, s * sn, -s * sn, s * c, dx, dy]);
+}
 function adFit(list, n, next) {
   const b = list.bounds(), w = b[2], h = b[3], vertical = h > w;
   if (!(w > 0 && h > 0)) return;
@@ -180,17 +229,23 @@ function adFit(list, n, next) {
   for (let i = 1; i < centers.length; i++) pitch = Math.min(pitch, centers[i] - centers[i - 1]);
   if (!(pitch > 4)) return;
   const cap = Math.max(1, Math.min(1.2, Number(pref('iconScale')) || 1));
-  for (const view of icons) {
+  const shape = String(pref('shape') || 'bar');
+  const deg = Number(pref('arcDeg')) || 6;
+  const order = icons.slice().sort((x, y) => x.center()[vertical ? 1 : 0] - y.center()[vertical ? 1 : 0]);
+  order.forEach((view, idx) => {
     const vb = view.bounds(), vw = vb[2], vh = vb[3];
-    const s = Math.min(cap, (pitch - 4) / (vertical ? vh : vw), Math.min(w, h) / (vertical ? vw : vh));
-    if (!(s > 0)) continue;
+    const sp = shapeAt(shape, deg, idx, order.length);
+    const s = Math.min(cap, (pitch - 4) / (vertical ? vh : vw), Math.min(w, h) / (vertical ? vw : vh)) * sp[3];
+    if (!(s > 0)) return;
     const old = adScaled.find(e => e.view.isEqual_(view));
     const t = view.transform();
-    if (!adTransformMatches(t, 1) && !(old && adTransformMatches(t, old.s))) continue;
-    if (!adTransformMatches(t, s)) adScale(view, s);
-    if (old) old.kept = true;
-    if (s !== 1) next.push({ view, s });
-  }
+    const same = (arr) => t.length === 6 && arr && t.every((v, k) => Math.abs(v - arr[k]) < 0.0001);
+    if (!adTransformMatches(t, 1) && !(old && same(old.t))) return;
+    const c = Math.cos(sp[0]), sn = Math.sin(sp[0]);
+    const nt = [s * c, s * sn, -s * sn, s * c, sp[1], sp[2]];
+    adPlace(view, s, sp[0], sp[1], sp[2]);
+    next.push({ view, t: nt });
+  });
 }
 function adScan() {
   const found = [];
@@ -212,7 +267,10 @@ function adUpdate() {
     adResize(st, adOn ? want : 4);
     if (adOn) adFit(st.list, want, next);
   } catch (e) { log('ArcDock icons: ' + e); }
-  for (const e of adScaled) try { if (!e.kept && adTransformMatches(e.view.transform(), e.s)) adScale(e.view, 1); } catch (err) {}
+  for (const e of adScaled) try {
+    const t = e.view.transform();
+    if (t.length === 6 && e.t && t.every((v, k) => Math.abs(v - e.t[k]) < 0.0001)) e.view.setTransform_([1, 0, 0, 1, 0, 0]);
+  } catch (err) {}
   adScaled = next;
 }
 function adCopy(source, orig) {
