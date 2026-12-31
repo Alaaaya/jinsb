@@ -245,7 +245,12 @@ let fxBatLevel = -1, fxBatCharging = false, fxBatNext = 0, fxBatMon = false;
 let fxGravApplied = [];   // { view, effect }
 let fxCarLists = [];      // SBIconListView with 3D perspective sublayerTransform
 let fxCarIcons = [];      // SBIconView with 3D layer transform
+let fxCarOffset = 0, fxCarCount = 0, fxCarLastTap = 0, fxCarAnimate = false;
+let fxCarSlots = [];      // { view, rel, tx } for current carousel ring
+let fxCarHooked = false, fxCarTapSuppressed = false;
 let fxPartHooked = false, fxPartOn = false, fxLastBurst = 0;
+let adRefitPending = false, adInRelayout = false, adReturnHooked = false;
+const KEY_CAR = "alaaya.arcdock.car";
 
 function fxCG(c) { try { return c.CGColor(); } catch (e) { return c; } }
 function fxRGBA(r, g, b, a) {
@@ -599,7 +604,7 @@ function fxSyncParticles(live) {
   } catch (e) { log("ArcDock: sparks hook", e); }
 }
 
-// 6) 3D carousel cleanup helper (3D transforms themselves are applied inside adFit when fxCarousel is ON)
+// 6) 3D carousel cleanup + tap-to-rotate + auto-spin helpers
 function fxCleanupCarousel(activeLists, activeIcons) {
   const keepL = [];
   for (const list of fxCarLists) {
@@ -610,9 +615,122 @@ function fxCleanupCarousel(activeLists, activeIcons) {
   const keepI = [];
   for (const view of fxCarIcons) {
     if (activeIcons.some(x => { try { return x.isEqual_(view); } catch (e) { return false; } })) { keepI.push(view); continue; }
-    try { view.layer().setTransform_(AD_ID3D); } catch (e) {}
+    try {
+      const vl = view.layer();
+      vl.removeAnimationForKey_(KEY_CAR);
+      vl.setTransform_(AD_ID3D);
+      vl.setZPosition_(0);
+    } catch (e) {}
   }
   fxCarIcons = keepI;
+  if (!keepI.length) fxCarSlots = [];
+}
+
+function fxCarouselStep(dir) {
+  const n = fxCarCount || fxCarSlots.length;
+  if (!(n > 1)) return;
+  fxCarOffset = ((fxCarOffset + dir) % n + n) % n;
+  fxCarAnimate = true;
+  adUpdate();
+  fxCarAnimate = false;
+}
+
+function fxHandleCarouselTap(iconView) {
+  if (!(adSwitchOn && !!pref("enabled") && !!pref("fxCarousel"))) return false;
+  if (!iconView || !fxCarSlots.length) return false;
+  const slot = fxCarSlots.find(e => { try { return e.view.isEqual_(iconView); } catch (err) { return false; } });
+  if (!slot) return false;
+  // Front 3 icons (rel in {-1, 0, +1}) open the app normally; side/edge icons (|rel| >= 2) rotate the ring
+  if (Math.abs(slot.rel) < 2) return false;
+  const now = Date.now();
+  if (now - fxCarLastTap < 250) return true;
+  fxCarLastTap = now;
+  fxCarouselStep(slot.rel > 0 ? 1 : -1);
+  return true;
+}
+
+function fxSyncCarouselHook(live) {
+  const want = live && !!pref("fxCarousel");
+  if (!want || fxCarHooked) return;
+  fxCarHooked = true;
+  let hooked = false;
+  for (const cname of ["SBHIconManager", "SBIconController"]) {
+    try {
+      if (hook(cname, "iconTapped:", (self, orig, iconView) => {
+        if (fxHandleCarouselTap(iconView)) return;
+        return orig();
+      })) {
+        hooked = true;
+        fxCarTapSuppressed = true;
+        log("ArcDock: carousel tap hook on", cname);
+        break;
+      }
+    } catch (e) {}
+  }
+  if (!hooked) {
+    // Fallback if iconTapped: is not present: rotate on touch-down of side icons (caveat: full tap may also launch)
+    try {
+      if (hook("SBIconView", "setHighlighted:", (self, orig, on) => {
+        const r = orig();
+        if (on) try { fxHandleCarouselTap(self); } catch (e) {}
+        return r;
+      })) log("ArcDock: carousel fallback hook on SBIconView setHighlighted:");
+    } catch (e) {}
+  }
+}
+
+// 1.13: event-driven fast re-apply when returning from an app to Home (<0.2s instead of waiting for 6s watchdog)
+function adActiveNow() { return active && adSwitchOn && !!pref("enabled"); }
+function adScheduleRefit(delaySec) {
+  if (adRefitPending || !adActiveNow()) return;
+  adRefitPending = true;
+  after(delaySec || 0.15, () => {
+    adRefitPending = false;
+    if (adActiveNow()) { try { adUpdate(); } catch (e) {} }
+  });
+}
+function adIconBusy(view) {
+  try { if (view.isHidden()) return true; } catch (e) {}
+  try { if (Number(view.alpha()) < 0.05) return true; } catch (e) {}
+  try {
+    const keys = view.layer().animationKeys();
+    if (keys && keys.length) {
+      for (const k of keys) { if (String(k) !== KEY_CAR) return true; }
+    }
+  } catch (e) {}
+  return false;
+}
+function adInstallReturnHooks() {
+  if (adReturnHooked) return;
+  adReturnHooked = true;
+  try {
+    hook("SBIconController", "viewDidAppear:", (self, orig, animated) => {
+      const r = orig();
+      if (adActiveNow()) adScheduleRefit(0.18);
+      return r;
+    });
+  } catch (e) {}
+  try {
+    hook("SBIconView", "setHidden:", (self, orig, hidden) => {
+      const r = orig();
+      if (!hidden && adActiveNow() && fxIsDockIcon(self)) adScheduleRefit(0.15);
+      return r;
+    });
+  } catch (e) {}
+  try {
+    hook("SBIconView", "setIconImageAlpha:", (self, orig, a) => {
+      const r = orig();
+      if (Number(a) > 0.9 && adActiveNow() && fxIsDockIcon(self)) adScheduleRefit(0.15);
+      return r;
+    });
+  } catch (e) {}
+  try {
+    hook("SBIconListView", "layoutIconsNow", (self, orig) => {
+      const r = orig();
+      if (!adInRelayout && adActiveNow() && adIsDock(self)) adScheduleRefit(0.12);
+      return r;
+    });
+  } catch (e) {}
 }
 
 let applied = "";
@@ -627,6 +745,7 @@ function apply() {
   applied = sig;
   const live = active && on;
   fxSyncParticles(live);
+  fxSyncCarouselHook(live);
   for (const dock of docks()) {
     applyLook(dock);
     fxApplyBreath(dock, live);
@@ -671,7 +790,15 @@ let labelHidden = false, dotsHidden = false;
 apply();
 onPrefs(() => { adDockNextScan = 0; adLookSig = []; apply(); });
 onSwitch(state => { active = state; adSwitchOn = state; adOn = state && !!pref('iconsOn'); applied = ""; adDockNextScan = 0; adNextScan = 0; adLookSig = []; apply(); });
-every(6, () => { if (active) apply(); });      // single lightweight watchdog (6s)
+every(6, () => {
+  if (!active) return;
+  if (adSwitchOn && !!pref("enabled") && !!pref("fxCarousel") && !!pref("fxCarouselAuto") && fxCarCount > 1) {
+    fxCarOffset = (fxCarOffset + 1) % fxCarCount;
+    fxCarAnimate = true;
+  }
+  apply();
+  fxCarAnimate = false;
+});      // single lightweight watchdog (6s)
 
 // ---- more than four icons in the dock (4..10) ----
 // The method DockPlus (Lober26) uses: the list's layout numbers (portrait/landscape, the active and the
@@ -704,8 +831,8 @@ function adRelayout(list, n) {
     const b = list.bounds(), w = b[2], h = b[3];
     if (w > 0 && h > 0) list.setVisibleColumnRange_visibleRowRange_([0, w >= h ? n : 1], [0, h > w ? n : 1]);
   }
-  list.setIconsNeedLayout();
-  list.layoutIconsNow();
+  adInRelayout = true;
+  try { list.setIconsNeedLayout(); list.layoutIconsNow(); } finally { adInRelayout = false; }
 }
 function adResize(state, target) {
   const list = state.list, model = list.model();
@@ -787,6 +914,7 @@ function adPlace(view, s, rot, dx, dy) {
   const c = Math.cos(rot), sn = Math.sin(rot);
   const nt = [s * c, s * sn, -s * sn, s * c, dx, dy];
   try { if (adArrEq(view.transform(), nt, 0.0005)) return; } catch (e) {}
+  if (adIconBusy(view)) { adScheduleRefit(0.22); return; }
   view.setTransform_(nt);
 }
 // 1.8: overall icon size + row spacing, folded into the single absolute transform adFit sets.
@@ -858,15 +986,43 @@ function adFit(list, n, next, carLists, carIcons) {
       if (vertical) dy += shift; else dx += shift;
     }
     if (carousel) {
-      const u = mid ? (it.idx - mid) / mid : 0;
-      const th = u * Math.PI * 0.38, cT = Math.cos(th), sT = Math.sin(th);
-      const sc = s * (0.74 + 0.26 * cT);
-      const tz = -60 * (1 - cT);
-      const tx = dx - u * 6 * (1 - cT);
-      const ty = dy - 10 * cT + 4;
-      const m3d = [sc * cT, 0, -sc * sT, 0, 0, sc, 0, 0, sT, 0, cT, 0, tx, ty, tz, 1];
+      fxCarCount = count;
+      const off = ((fxCarOffset % count) + count) % count;
+      const slot = ((it.idx - off) % count + count) % count;
+      const rel = slot <= count / 2 ? slot : slot - count;
+      const phi = (rel / count) * Math.PI * 2;
+      const cP = Math.cos(phi), sP = Math.sin(phi);
+      const ringR = Math.max(70, (vertical ? h : w) * 0.42);
+      const centerAxis = (vertical ? h : w) / 2;
+      const vc = it.view.center();
+      const ringAxis = centerAxis + sP * ringR;
+      const tx = vertical ? dx : (ringAxis - vc[0]);
+      const ty = vertical ? (ringAxis - vc[1]) : (dy - cP * 8 + 4);
+      const tz = (cP - 1) * 85;
+      const sc = s * (0.58 + 0.42 * ((cP + 1) / 2));
+      const rotY = sP * 0.85, cY = Math.cos(rotY), sY = Math.sin(rotY);
+      const m3d = [sc * cY, 0, -sc * sY, 0, 0, sc, 0, 0, sY, 0, cY, 0, tx, ty, tz, 1];
+      const zPos = cP * 50;
       const vl = it.view.layer();
-      if (!adArrEq(vl.transform(), m3d, 0.0005)) vl.setTransform_(m3d);
+      const prevSlot = fxCarSlots.find(e => { try { return e.view.isEqual_(it.view); } catch (err) { return false; } });
+      const oldTx = prevSlot ? prevSlot.tx : tx;
+      if (!adArrEq(vl.transform(), m3d, 0.0005)) {
+        if (adIconBusy(it.view)) { adScheduleRefit(0.22); }
+        else {
+          if (fxCarAnimate && Math.abs(oldTx - tx) > 1) {
+            try {
+              const ax = cls("CABasicAnimation").animationWithKeyPath_(vertical ? "transform.translation.y" : "transform.translation.x");
+              ax.setFromValue_(oldTx); ax.setToValue_(vertical ? ty : tx); ax.setDuration_(0.32);
+              ax.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeInEaseOut"));
+              vl.addAnimation_forKey_(ax, KEY_CAR);
+            } catch (e) {}
+          }
+          vl.setTransform_(m3d);
+          try { vl.setZPosition_(zPos); } catch (e) {}
+        }
+      }
+      if (prevSlot) { prevSlot.rel = rel; prevSlot.tx = vertical ? ty : tx; }
+      else fxCarSlots.push({ view: it.view, rel, tx: vertical ? ty : tx });
       if (carIcons) carIcons.push(it.view);
       if (!fxCarIcons.some(x => { try { return x.isEqual_(it.view); } catch (e) { return false; } })) fxCarIcons.push(it.view);
       next.push({ view: it.view, t: null, is3d: true });
@@ -1053,5 +1209,6 @@ function adCopy(source, orig) {
 try { hook('SBIconListModel', 'copyWithZone:', adCopy); } catch (e) { log('ArcDock icons: hook ' + e); }
 function adConfigure() { adOn = adSwitchOn && !!pref('iconsOn') && !!pref('enabled'); adNextScan = 0; adUpdate(); }
 onPrefs(adConfigure);
+adInstallReturnHooks();
 adOn = adSwitchOn && !!pref('iconsOn') && !!pref('enabled');
 adUpdate();
