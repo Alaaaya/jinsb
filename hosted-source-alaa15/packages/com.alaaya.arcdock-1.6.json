@@ -1,0 +1,286 @@
+{
+ "id": "com.alaaya.arcdock",
+ "name": "ArcDock",
+ "version": "1.6",
+ "author": "Alaaaya",
+ "description": "More than four apps in the dock, up to ten, in many shapes and designs: swipe the dock sideways for the rest, pick a motion and a look, haptics, auto-hide and a smart dock.",
+ "section": "Dock",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "Turn on",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "iconsOn",
+   "title": "More icons in the dock",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "icons",
+   "title": "Icons",
+   "kind": "slider",
+   "default": 10,
+   "min": 4,
+   "max": 10,
+   "step": 1
+  },
+  {
+   "key": "shape",
+   "title": "Shape",
+   "kind": "choice",
+   "default": "bar",
+   "options": [
+    "bar",
+    "pill",
+    "arc",
+    "fan",
+    "stack3d",
+    "shelf",
+    "radial",
+    "grid25"
+   ]
+  },
+  {
+   "key": "arcDeg",
+   "title": "Arc (degrees)",
+   "kind": "slider",
+   "default": 6,
+   "min": 1,
+   "max": 20,
+   "step": 1
+  },
+  {
+   "key": "iconScale",
+   "title": "Centre icon scale",
+   "kind": "slider",
+   "default": 1.0,
+   "min": 1,
+   "max": 1.4,
+   "step": 0.05
+  },
+  {
+   "key": "dockHeight",
+   "title": "Dock height (pt)",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 40,
+   "step": 4
+  },
+  {
+   "key": "backgroundMode",
+   "title": "Dock background",
+   "kind": "choice",
+   "default": "glass",
+   "options": [
+    "glass",
+    "clear",
+    "color",
+    "gradient",
+    "image"
+   ]
+  },
+  {
+   "key": "bgColor",
+   "title": "Colour (hex RRGGBBAA)",
+   "kind": "text",
+   "default": "202020CC"
+  },
+  {
+   "key": "bgColor2",
+   "title": "Gradient end (hex RRGGBBAA)",
+   "kind": "text",
+   "default": "404040CC"
+  },
+  {
+   "key": "cornerRadius",
+   "title": "Corner radius (pt)",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 60,
+   "step": 2
+  },
+  {
+   "key": "blurOn",
+   "title": "Blur",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "shadowOn",
+   "title": "Shadow / glow",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "tintIcons",
+   "title": "Tint icons from the app",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideLabels",
+   "title": "Hide icon names",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hidePageDots",
+   "title": "Hide page dots",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "showSearch",
+   "title": "Search bar in the dock",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "showClock",
+   "title": "Small clock",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "showWeather",
+   "title": "Small weather",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "showBattery",
+   "title": "Battery ring",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "motion",
+   "title": "Motion",
+   "kind": "choice",
+   "default": "bob",
+   "options": [
+    "bob",
+    "pulse",
+    "wobble",
+    "arc",
+    "slide",
+    "bounce",
+    "parallax",
+    "equalizer",
+    "off"
+   ]
+  },
+  {
+   "key": "duration",
+   "title": "Duration (seconds)",
+   "kind": "slider",
+   "default": 0.9,
+   "min": 0.4,
+   "max": 2,
+   "step": 0.1
+  },
+  {
+   "key": "amplitude",
+   "title": "Amplitude",
+   "kind": "slider",
+   "default": 8,
+   "min": 1,
+   "max": 14,
+   "step": 1
+  },
+  {
+   "key": "bounceOnOpen",
+   "title": "Bounce when an app opens",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "pulseOnNotify",
+   "title": "Pulse on a notification",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "smartOn",
+   "title": "Smart dock",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "appLibraryButton",
+   "title": "App Library button in the dock",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "recentApps",
+   "title": "Latest / most used apps",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "timeSuggestions",
+   "title": "Suggestions by time of day",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "quickMenu",
+   "title": "Long press: quick menu (open / hide / pin)",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "dragReorder",
+   "title": "Long drag: reorder items",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "doubleTapHide",
+   "title": "Double tap hides the dock",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "haptics",
+   "title": "Haptic on snap / open",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "softSounds",
+   "title": "Soft sounds",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "autoHide",
+   "title": "Auto-hide when the dock is idle",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideWithKeyboard",
+   "title": "Hide while the keyboard is up",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideInGames",
+   "title": "Hide in games",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "Swipe the dock sideways with a finger to reach the icons that don't fit; it snaps to the nearest spot. Shapes and looks are applied to the dock view's layer; the irregular ones (arc, fan, stack3d, radial) are experimental."
+  }
+ ],
+ "script": "// ArcDock 1.6 - stable 1.4 dock layout, with 1.5 extras off unless enabled. Core Animation and CALayer properties on the dock view; nothing saved,\n// so a respring clears it. Shape/look values come from the prefs (package.json).\nconst KEY = \"alaaya.arcdock\";\n\nfunction docks() {\n  const out = [];\n  for (const name of [\"SBDockView\", \"SBFloatingDockView\"]) {\n    try { for (const v of views(name)) out.push(v); } catch (e) { log(\"ArcDock: views\", name, e); }\n  }\n  return out;\n}\n\nfunction hexColor(hex, alpha) {\n  try {\n    const s = String(hex || \"202020CC\").replace(\"#\", \"\");\n    const r = parseInt(s.substr(0, 2), 16) / 255, g = parseInt(s.substr(2, 2), 16) / 255, b = parseInt(s.substr(4, 2), 16) / 255;\n    const a = s.length >= 8 ? parseInt(s.substr(6, 2), 16) / 255 : alpha;\n    return cls(\"UIColor\").colorWithRed_green_blue_alpha_(r, g, b, a);\n  } catch (e) { return null; }\n}\n\nfunction descendants(view) {\n  const out = [];\n  const q = [view];\n  while (q.length && out.length < 80) {\n    const x = q.shift();\n    let subs = [];\n    try { subs = x.subviews() || []; } catch (e) { subs = []; }\n    for (const s of subs) { out.push(s); q.push(s); }\n  }\n  return out;\n}\n\nfunction isPlate(v) {\n  try {\n    const tag = Number(v.tag());\n    if (tag >= 88041 && tag <= 88049) return false;\n    const n = String(v.class());\n    if (/Icon/i.test(n)) return false;\n    return /Background|Material|VisualEffect|Platter|Backdrop/i.test(n);\n  } catch (e) { return false; }\n}\n\nfunction platesOf(dock) {\n  const out = [];\n  for (const v of descendants(dock)) if (isPlate(v)) out.push(v);\n  try {\n    for (const p of views(\"SBFloatingDockPlatterView\")) {\n      if (!out.some(x => x.isEqual_(p))) out.push(p);\n    }\n  } catch (e) {}\n  return out;\n}\n\nconst GRAD = \"alaaya.arcdock.gradient\";\n\nconst EQ_KEY = \"alaaya.arcdock.eq\";\nconst OPEN_KEY = \"alaaya.arcdock.openbounce\";\nconst NOTIFY_KEY = \"alaaya.arcdock.notifypulse\";\n\n// View tags for lightweight ArcDock subviews (removed cleanly when pref or tweak turns off)\nconst TAG_SEARCH  = 88041;\nconst TAG_CLOCK   = 88042;\nconst TAG_WEATHER = 88043;\nconst TAG_BATTERY = 88044;\nconst TAG_LIBRARY = 88045;\nconst TAG_BLUR    = 88046;\nconst TAG_SMART   = 88047;\nconst WIDGET_TAGS = [TAG_SEARCH, TAG_CLOCK, TAG_WEATHER, TAG_BATTERY, TAG_LIBRARY];\nconst DOCK_HEIGHT_MAX = 40;\nlet adAppliedDockHeight = 0;\n\nfunction cgColor(c) {\n  try { return c ? c.CGColor() : null; } catch (e) { return c; }\n}\n\nfunction findTagged(parent, tag) {\n  try {\n    const subs = parent.subviews() || [];\n    for (const s of subs) {\n      try { if (Number(s.tag()) === tag) return s; } catch (e) {}\n    }\n  } catch (e) {}\n  return null;\n}\n\nfunction removeTagged(parent, tag) {\n  const v = findTagged(parent, tag);\n  if (v) try { v.removeFromSuperview(); } catch (e) {}\n}\n\nfunction frameClose(a, b) {\n  if (!a || !b || a.length < 4 || b.length < 4) return false;\n  for (let i = 0; i < 4; i++) if (Math.abs(a[i] - b[i]) > 0.6) return false;\n  return true;\n}\n\n// ---- dockHeight: 0 is a no-op. Never recapture a frame we already enlarged. Capped at 40pt. ----\nconst dockBaseFrames = [];\n\nfunction getBaseFrame(dock) {\n  let entry = dockBaseFrames.find(e => { try { return e.dock.isEqual_(dock); } catch (err) { return false; } });\n  const cur = dock.frame();\n  if (!entry) {\n    entry = { dock, base: cur.slice(), appliedDh: 0, applied: null };\n    dockBaseFrames.push(entry);\n    if (dockBaseFrames.length > 8) dockBaseFrames.shift();\n    return entry;\n  }\n  const ours = entry.applied && frameClose(cur, entry.applied);\n  const base = frameClose(cur, entry.base);\n  if (!ours && !base && Math.abs(cur[2] - entry.base[2]) > 2) {\n    // SpringBoard changed the dock width (rotation / geometry). Recapture only if this is not our frame.\n    entry.base = cur.slice();\n    entry.appliedDh = 0;\n    entry.applied = null;\n  }\n  return entry;\n}\n\nfunction applyDockHeight(dock, on) {\n  try {\n    let want = 0;\n    if (on) {\n      const raw = Number(pref(\"dockHeight\"));\n      if (raw > 0) want = Math.min(DOCK_HEIGHT_MAX, raw);\n    }\n    const entry = getBaseFrame(dock);\n    if (want === 0) {\n      if (entry.appliedDh !== 0) {\n        const cur = dock.frame();\n        if (!frameClose(cur, entry.base)) dock.setFrame_(entry.base);\n        entry.appliedDh = 0;\n        entry.applied = null;\n      }\n      adAppliedDockHeight = 0;\n      return;\n    }\n    const b = entry.base;\n    const target = [b[0], b[1] - want, b[2], b[3] + want];\n    const cur = dock.frame();\n    if (!frameClose(cur, target)) dock.setFrame_(target);\n    entry.appliedDh = want;\n    entry.applied = target.slice();\n    adAppliedDockHeight = want;\n  } catch (e) { log(\"ArcDock: dockHeight\", e); }\n}\n\nlet blurAdded = false;\nfunction applyBlur(dock, on) {\n  try {\n    const want = on && !!pref(\"blurOn\");\n    if (!want) {\n      if (!blurAdded) return;\n      const blur = findTagged(dock, TAG_BLUR);\n      if (blur) blur.removeFromSuperview();\n      return;\n    }\n    let blur = findTagged(dock, TAG_BLUR);\n    if (!blur) {\n      let eff = null;\n      try { eff = cls(\"UIBlurEffect\").effectWithStyle_(8); } catch (e) {}\n      if (!eff) try { eff = cls(\"UIBlurEffect\").effectWithStyle_(2); } catch (e) {}\n      if (!eff) return;\n      blur = cls(\"UIVisualEffectView\").alloc().initWithEffect_(eff);\n      blur.setTag_(TAG_BLUR);\n      blur.setUserInteractionEnabled_(false);\n      whenGone(blur, \"removeFromSuperview\", 0);\n      dock.insertSubview_atIndex_(blur, 0);\n    }\n    blurAdded = true;\n    const b = dock.bounds();\n    blur.setFrame_(b);\n  } catch (e) { log(\"ArcDock: blur\", e); }\n}\n\nfunction removeGradient(dock) {\n  try {\n    const subs = dock.layer().sublayers() || [];\n    for (const s of subs) {\n      try { if (String(s.name()) === GRAD) s.removeFromSuperlayer(); } catch (e) {}\n    }\n  } catch (e) {}\n}\n\nfunction paintGradient(dock) {\n  removeGradient(dock);\n  try {\n    const g = cls(\"CAGradientLayer\").layer();\n    g.setName_(GRAD);\n    const b = dock.bounds();\n    g.setFrame_(b);\n    const c1 = hexColor(pref(\"bgColor\"), 0.85);\n    const c2 = hexColor(pref(\"bgColor2\"), 0.85);\n    const cg = (c) => { try { return c.CGColor(); } catch (e) { return c; } };\n    if (c1 && c2) g.setColors_([cg(c1), cg(c2)]);\n    g.setStartPoint_([0, 0.5]);\n    g.setEndPoint_([1, 0.5]);\n    dock.layer().insertSublayer_atIndex_(g, 0);\n  } catch (e) { log(\"ArcDock: gradient\", e); }\n}\n\nfunction setPlateAlpha(dock, alpha) {\n  for (const p of platesOf(dock)) {\n    try {\n      whenGone(p, \"setAlpha:\", 1);\n      if (Math.abs(Number(p.alpha()) - alpha) > 0.01) p.setAlpha_(alpha);\n    } catch (e) {}\n  }\n}\n\nfunction applyLook(dock) {\n  try {\n    const on = !!pref(\"enabled\");\n    applyDockHeight(dock, on);\n    const layer = dock.layer();\n    const shape = String(pref(\"shape\") || \"bar\");\n    let radius = Number(pref(\"cornerRadius\")) || 0;\n    if (on && (shape === \"pill\" || shape === \"shelf\") && radius <= 0) {\n      const b = dock.bounds();\n      radius = Math.max(12, Math.min(b[2], b[3]) / 2);\n    }\n    if (!on) radius = 0;\n    layer.setCornerRadius_(radius);\n    if (radius > 0) layer.setMasksToBounds_(true);\n\n    const bg = on ? String(pref(\"backgroundMode\") || \"glass\") : \"glass\";\n    const plates = platesOf(dock);\n\n    for (const x of [dock].concat(plates)) {\n      try {\n        if (!x.respondsToSelector_(\"sbh_hasGlass\")) continue;\n        whenGone(x, \"sbh_applyDockGlass\", 0);\n        const wantClear = bg === \"clear\" || bg === \"color\" || bg === \"gradient\";\n        if (wantClear && x.sbh_hasGlass()) x.sbh_removeGlass();\n        else if (!wantClear && !x.sbh_hasGlass()) x.sbh_applyDockGlass();\n      } catch (e) {}\n    }\n\n    if (bg === \"glass\") {\n      removeGradient(dock);\n      setPlateAlpha(dock, 1);\n      layer.setBackgroundColor_(null);\n    } else if (bg === \"clear\") {\n      removeGradient(dock);\n      setPlateAlpha(dock, 0);\n      layer.setBackgroundColor_(null);\n    } else if (bg === \"color\") {\n      removeGradient(dock);\n      setPlateAlpha(dock, 0);\n      const c = hexColor(pref(\"bgColor\"), 0.85);\n      if (c) {\n        layer.setBackgroundColor_(c);\n        for (const p of plates) try { p.setBackgroundColor_(c); } catch (e) {}\n      }\n    } else if (bg === \"gradient\") {\n      setPlateAlpha(dock, 0);\n      layer.setBackgroundColor_(null);\n      paintGradient(dock);\n    } else if (bg === \"image\") {\n      // no image source is exposed by the prefs; fall back to the chosen colour so the control is not a no-op\n      removeGradient(dock);\n      setPlateAlpha(dock, 0);\n      const c = hexColor(pref(\"bgColor\"), 0.85);\n      if (c) layer.setBackgroundColor_(c);\n    }\n\n    if (on && !!pref(\"blurOn\") && bg !== \"clear\") {\n      setPlateAlpha(dock, bg === \"glass\" ? 1 : 0.55);\n    }\n    applyBlur(dock, on);\n\n    if (on && !!pref(\"shadowOn\")) {\n      layer.setShadowOpacity_(0.35);\n      layer.setShadowRadius_(12);\n      layer.setShadowOffset_([0, 4]);\n      if (radius > 0) layer.setMasksToBounds_(false);\n    } else {\n      layer.setShadowOpacity_(0);\n    }\n  } catch (e) { log(\"ArcDock: look\", e); }\n}\n\nfunction clearDock(dock) { try { dock.layer().removeAnimationForKey_(KEY); } catch (e) {} }\n\nlet eqActive = false;\nfunction clearEqualizer() {\n  eqActive = false;\n  for (const v of dockIcons()) {\n    try { v.layer().removeAnimationForKey_(EQ_KEY); } catch (e) {}\n  }\n}\n\nfunction applyEqualizer(duration, amplitude) {\n  eqActive = true;\n  const icons = dockIcons();\n  if (!icons.length) return;\n  icons.sort((a, b) => {\n    try { return a.center()[0] - b.center()[0]; } catch (e) { return 0; }\n  });\n  const step = duration / Math.max(4, icons.length);\n  icons.forEach((v, idx) => {\n    try {\n      const l = v.layer();\n      if (l.animationForKey_(EQ_KEY)) return;\n      const anim = cls(\"CABasicAnimation\").animationWithKeyPath_(\"transform.translation.y\");\n      anim.setDuration_(Math.max(0.25, duration * 0.75));\n      anim.setFromValue_(0);\n      anim.setToValue_(-amplitude);\n      anim.setAutoreverses_(true);\n      anim.setRepeatCount_(1e9);\n      anim.setTimeOffset_(idx * step);\n      anim.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"easeInEaseOut\"));\n      l.addAnimation_forKey_(anim, EQ_KEY);\n    } catch (e) {}\n  });\n}\n\nfunction addDock(dock, motion, duration, amplitude) {\n  try {\n    const layer = dock.layer();\n    if (layer.animationForKey_(KEY)) return;                         // already moving\n    try { layer.removeAnimationForKey_(\"alaaya.dockmotion\"); } catch (e) {}\n    let keyPath = \"transform.translation.y\", from = 0, to = -amplitude;\n    if (motion === \"pulse\") { keyPath = \"transform.scale\"; from = 1.0; to = 1.0 + amplitude / 100.0; }\n    else if (motion === \"wobble\") { keyPath = \"transform.rotation.z\"; from = -amplitude / 100.0; to = amplitude / 100.0; }\n    else if (motion === \"arc\") { keyPath = \"transform.rotation.x\"; from = -amplitude / 100.0; to = amplitude / 100.0; }\n    else if (motion === \"slide\") { keyPath = \"transform.translation.x\"; from = -amplitude; to = amplitude; }\n    else if (motion === \"bounce\") { keyPath = \"transform.translation.y\"; from = 0; to = -amplitude; }\n    else if (motion === \"parallax\") { keyPath = \"transform.translation.x\"; from = -amplitude; to = amplitude; }\n    if (motion === \"arc\") {\n      try { layer.setSublayerTransform_([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / 600, 0, 0, 0, 1]); } catch (e) {}\n    }\n    let anim;\n    if (motion === \"bounce\") {\n      anim = cls(\"CAKeyframeAnimation\").animationWithKeyPath_(\"transform.translation.y\");\n      anim.setValues_([0, -amplitude, 0, -amplitude * 0.45, 0]);\n      anim.setDuration_(duration);\n    } else {\n      anim = cls(\"CABasicAnimation\").animationWithKeyPath_(keyPath);\n      anim.setDuration_(motion === \"parallax\" ? duration * 1.6 : duration);\n      anim.setFromValue_(from);\n      anim.setToValue_(motion === \"parallax\" ? amplitude * 0.45 : to);\n      if (motion === \"parallax\") anim.setFromValue_(-amplitude * 0.45);\n      anim.setAutoreverses_(true);\n    }\n    anim.setRepeatCount_(1e9);\n    anim.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"easeInEaseOut\"));\n    layer.addAnimation_forKey_(anim, KEY);\n    log(\"ArcDock:\", motion, \"duration\", duration, \"amplitude\", amplitude, \"on\", String(dock.class()));\n  } catch (e) { log(\"ArcDock: add\", e); }\n}\n\n// ---- tintIcons (accent tint + subtle glow using ArcDock bgColor) ----\nlet iconsTinted = false;\n\nfunction applyTintIcons() {\n  const want = !!pref(\"enabled\") && !!pref(\"tintIcons\");\n  if (!want && !iconsTinted) return;\n  const c = want ? hexColor(pref(\"bgColor\"), 1.0) : null;\n  const cg = c ? cgColor(c) : null;\n  for (const v of dockIcons()) {\n    try {\n      if (want && c) {\n        v.setTintColor_(c);\n        const l = v.layer();\n        if (cg) l.setShadowColor_(cg);\n        l.setShadowOpacity_(0.45);\n        l.setShadowRadius_(6);\n        l.setShadowOffset_([0, 0]);\n      } else {\n        v.setTintColor_(null);\n        v.layer().setShadowOpacity_(0);\n      }\n    } catch (e) {}\n  }\n  iconsTinted = want;\n}\n\n// ---- Dock Widgets (showSearch, showClock, showWeather, showBattery, appLibraryButton) ----\nfunction formatClock() {\n  const d = new Date();\n  const hh = String(d.getHours()).padStart(2, \"0\");\n  const mm = String(d.getMinutes()).padStart(2, \"0\");\n  return hh + \":\" + mm;\n}\n\nfunction readBatteryInfo() {\n  try {\n    const dev = cls(\"UIDevice\").currentDevice();\n    if (!dev) return { text: \"--%\", color: [1, 1, 1, 0.35] };\n    try { dev.setBatteryMonitoringEnabled_(true); } catch (e) {}\n    const lvl = Number(dev.batteryLevel());\n    const st = Number(dev.batteryState());\n    if (!(lvl >= 0)) return { text: \"--%\", color: [1, 1, 1, 0.35] };\n    const pct = Math.round(lvl * 100);\n    const charging = st === 2 || st === 3;\n    const text = (charging ? \"⚡\" : \"\") + pct + \"%\";\n    const color = charging ? [0.25, 0.85, 0.45, 0.9]\n      : pct >= 50 ? [0.25, 0.85, 0.45, 0.85]\n      : pct >= 20 ? [0.98, 0.78, 0.2, 0.9]\n      : [0.96, 0.28, 0.28, 0.95];\n    return { text, color };\n  } catch (e) {\n    return { text: \"--%\", color: [1, 1, 1, 0.35] };\n  }\n}\n\nfunction ensurePill(dock, tag) {\n  let lbl = findTagged(dock, tag);\n  if (!lbl) {\n    lbl = cls(\"UILabel\").alloc().initWithFrame_([0, 2, 64, 18]);\n    lbl.setTag_(tag);\n    lbl.setTextAlignment_(1);\n    lbl.setUserInteractionEnabled_(false);\n    try { lbl.setFont_(cls(\"UIFont\").boldSystemFontOfSize_(10)); } catch (e) {}\n    try { lbl.setTextColor_(cls(\"UIColor\").whiteColor()); } catch (e) {}\n    try { lbl.setBackgroundColor_(cls(\"UIColor\").colorWithRed_green_blue_alpha_(0.08, 0.08, 0.1, 0.55)); } catch (e) {}\n    try {\n      const l = lbl.layer();\n      l.setCornerRadius_(9);\n      l.setMasksToBounds_(true);\n      l.setBorderWidth_(1);\n      const bc = cls(\"UIColor\").colorWithRed_green_blue_alpha_(1, 1, 1, 0.22);\n      if (bc) l.setBorderColor_(cgColor(bc));\n    } catch (e) {}\n    whenGone(lbl, \"removeFromSuperview\", 0);\n    dock.addSubview_(lbl);\n  }\n  return lbl;\n}\n\nlet widgetsAdded = false;\nfunction applyWidgets() {\n  const on = !!pref(\"enabled\");\n  const wantSearch  = on && !!pref(\"showSearch\");\n  const wantClock   = on && !!pref(\"showClock\");\n  const wantWeather = on && !!pref(\"showWeather\");\n  const wantBattery = on && !!pref(\"showBattery\");\n  const wantLibrary = on && !!pref(\"appLibraryButton\");\n  const any = wantSearch || wantClock || wantWeather || wantBattery || wantLibrary;\n\n  const clockText = wantClock ? formatClock() : \"\";\n  const batInfo = wantBattery ? readBatteryInfo() : null;\n\n  if (!any && !widgetsAdded) return;\n  if (any) widgetsAdded = true;\n  for (const dock of docks()) {\n    try {\n      if (!any) {\n        for (const t of WIDGET_TAGS) removeTagged(dock, t);\n        continue;\n      }\n      widgetsAdded = true;\n      const specs = [];\n      if (wantSearch)  specs.push({ tag: TAG_SEARCH,  text: \"⌕ Search\", w: 66, border: null });\n      else removeTagged(dock, TAG_SEARCH);\n      if (wantClock)   specs.push({ tag: TAG_CLOCK,   text: clockText,  w: 48, border: null });\n      else removeTagged(dock, TAG_CLOCK);\n      if (wantWeather) specs.push({ tag: TAG_WEATHER, text: \"☀ --°\",    w: 50, border: null });\n      else removeTagged(dock, TAG_WEATHER);\n      if (wantBattery) specs.push({ tag: TAG_BATTERY, text: batInfo.text, w: 50, border: batInfo.color });\n      else removeTagged(dock, TAG_BATTERY);\n      if (wantLibrary) specs.push({ tag: TAG_LIBRARY, text: \"⊞ Lib\",    w: 50, border: null });\n      else removeTagged(dock, TAG_LIBRARY);\n\n      const b = dock.bounds();\n      const dw = b[2] || 320;\n      const gap = 6;\n      const totalW = specs.reduce((acc, s) => acc + s.w, 0) + gap * Math.max(0, specs.length - 1);\n      let x = Math.max(8, (dw - totalW) / 2);\n      for (const s of specs) {\n        const lbl = ensurePill(dock, s.tag);\n        lbl.setText_(s.text);\n        lbl.setFrame_([x, 2, s.w, 18]);\n        if (s.border) {\n          try {\n            const bc = cls(\"UIColor\").colorWithRed_green_blue_alpha_(s.border[0], s.border[1], s.border[2], s.border[3]);\n            if (bc) { lbl.layer().setBorderColor_(cgColor(bc)); lbl.layer().setBorderWidth_(1.5); }\n          } catch (e) {}\n        }\n        try { dock.bringSubviewToFront_(lbl); } catch (e) {}\n        x += s.w + gap;\n      }\n    } catch (e) { log(\"ArcDock: widgets\", e); }\n  }\n  if (!any) widgetsAdded = false;\n}\n\nfunction flashPill(pill) {\n  try {\n    pill.setAlpha_(0.4);\n    after(0.18, () => { try { pill.setAlpha_(1); } catch (e) {} });\n  } catch (e) {}\n}\n\nfunction openSpotlight() {\n  try {\n    const ic = cls(\"SBIconController\") && cls(\"SBIconController\").sharedInstance();\n    const candidates = [];\n    if (ic) {\n      candidates.push(ic);\n      try { if (ic.respondsToSelector_(\"iconManager\")) candidates.push(ic.iconManager()); } catch (e) {}\n      try { if (ic.respondsToSelector_(\"_rootFolderController\")) candidates.push(ic._rootFolderController()); } catch (e) {}\n      try {\n        const im = ic.respondsToSelector_(\"iconManager\") ? ic.iconManager() : null;\n        if (im && im.respondsToSelector_(\"rootFolderController\")) candidates.push(im.rootFolderController());\n      } catch (e) {}\n    }\n    const sels = [\n      [\"presentSpotlightAnimated:\", true],\n      [\"presentSpotlight:\", true],\n      [\"showSpotlightAnimated:\", true],\n      [\"presentSpotlight\", null],\n      [\"presentSearchAnimated:\", true],\n    ];\n    for (const obj of candidates) {\n      if (!obj) continue;\n      for (const [sel, arg] of sels) {\n        try {\n          if (obj.respondsToSelector_(sel)) {\n            if (arg === null) obj.call(sel); else obj.call(sel, arg);\n            log(\"ArcDock: showSearch ->\", sel);\n            return true;\n          }\n        } catch (e) {}\n      }\n    }\n    log(\"ArcDock: showSearch tap (no Spotlight selector exposed on this iOS build)\");\n  } catch (e) { log(\"ArcDock: showSearch error\", e); }\n  return false;\n}\n\nfunction openAppLibrary() {\n  try {\n    const ic = cls(\"SBIconController\") && cls(\"SBIconController\").sharedInstance();\n    if (!ic) return false;\n    const sels = [\n      [\"presentLibraryOverlayAnimated:\", true],\n      [\"presentAppLibraryAnimated:\", true],\n      [\"presentLibraryAnimated:\", true],\n      [\"openAppLibrary:\", true],\n    ];\n    for (const [sel, arg] of sels) {\n      try {\n        if (ic.respondsToSelector_(sel)) { ic.call(sel, arg); log(\"ArcDock: appLibrary ->\", sel); return true; }\n      } catch (e) {}\n    }\n    // Fallback: scroll rootFolderController to trailing App Library page\n    let rfc = null;\n    try {\n      const im = ic.respondsToSelector_(\"iconManager\") ? ic.iconManager() : null;\n      if (im && im.respondsToSelector_(\"rootFolderController\")) rfc = im.rootFolderController();\n    } catch (e) {}\n    if (!rfc) try { if (ic.respondsToSelector_(\"_rootFolderController\")) rfc = ic._rootFolderController(); } catch (e) {}\n    if (rfc) {\n      try {\n        if (rfc.respondsToSelector_(\"trailingCustomViewPageIndex\") && rfc.respondsToSelector_(\"setCurrentPageIndex:animated:\")) {\n          const idx = rfc.trailingCustomViewPageIndex();\n          rfc.call(\"setCurrentPageIndex:animated:\", idx, true);\n          log(\"ArcDock: appLibrary -> trailingCustomViewPageIndex\", idx);\n          return true;\n        }\n      } catch (e) {}\n      try {\n        if (rfc.respondsToSelector_(\"maximumPageIndex\") && rfc.respondsToSelector_(\"setCurrentPageIndex:animated:\")) {\n          const idx = rfc.maximumPageIndex();\n          rfc.call(\"setCurrentPageIndex:animated:\", idx, true);\n          log(\"ArcDock: appLibrary -> maximumPageIndex\", idx);\n          return true;\n        }\n      } catch (e) {}\n    }\n    log(\"ArcDock: appLibrary tap (no App Library selector exposed on this iOS build)\");\n  } catch (e) { log(\"ArcDock: appLibrary error\", e); }\n  return false;\n}\n\nfunction pointInRect(pt, r) {\n  return pt && r && pt[0] >= r[0] - 6 && pt[0] <= r[0] + r[2] + 6 && pt[1] >= r[1] - 6 && pt[1] <= r[1] + r[3] + 6;\n}\n\nfunction handleDockTap(view, touches) {\n  if (!pref(\"enabled\")) return;\n  try {\n    const touch = touches && touches.anyObject();\n    if (!touch) return;\n    // Walk up to SBDockView / SBFloatingDockView\n    let dock = view;\n    for (let i = 0; i < 6 && dock; i++) {\n      const cn = String(dock.class());\n      if (cn.indexOf(\"DockView\") >= 0) break;\n      dock = dock.superview();\n    }\n    if (!dock) return;\n    const pt = touch.locationInView_(dock);\n    const sPill = pref(\"showSearch\") ? findTagged(dock, TAG_SEARCH) : null;\n    if (sPill && pointInRect(pt, sPill.frame())) {\n      flashPill(sPill);\n      openSpotlight();\n      return;\n    }\n    const lPill = pref(\"appLibraryButton\") ? findTagged(dock, TAG_LIBRARY) : null;\n    if (lPill && pointInRect(pt, lPill.frame())) {\n      flashPill(lPill);\n      openAppLibrary();\n    }\n  } catch (e) {}\n}\n\n// ---- Auto-hide (autoHide, hideWithKeyboard, hideInGames) ----\nconst IDLE_MS = 8000;\nlet lastTouchMs = Date.now();\nlet visHidden = false;\n\nfunction wakeDock() {\n  lastTouchMs = Date.now();\n  if (visHidden) {\n    visHidden = false;\n    for (const dock of docks()) try { dock.setAlpha_(1); } catch (e) {}\n  }\n}\n\nfunction isKeyboardVisible() {\n  for (const name of [\"UIRemoteKeyboardWindow\", \"UIInputSetHostView\", \"UIKeyboardImpl\"]) {\n    try {\n      for (const v of views(name)) {\n        if (v.isHidden()) continue;\n        if (Number(v.alpha()) <= 0.01) continue;\n        const b = v.bounds();\n        if (b && b[3] > 50) return true;\n      }\n    } catch (e) {}\n  }\n  return false;\n}\n\nconst GAME_RE = /game|supercell|rovio|roblox|minecraft|pubg|tencent.ig|activision|ea.|zynga|king.|niantic|mihoyo|hoyoverse|epicgames|mojang|brawlstars|clash|genshin|fortnite|callofduty|candycrush|subway|amongus|chess/i;\n\nfunction isGameFrontmost() {\n  try {\n    const sb = cls(\"SpringBoard\") && cls(\"SpringBoard\").sharedApplication();\n    if (!sb || !sb.respondsToSelector_(\"_accessibilityFrontMostApplication\")) return false;\n    const app = sb._accessibilityFrontMostApplication();\n    if (!app) return false;\n    try {\n      const info = app.respondsToSelector_(\"info\") ? app.info() : null;\n      if (info && info.respondsToSelector_(\"genre\") && /game/i.test(String(info.genre() || \"\"))) return true;\n    } catch (e) {}\n    const bid = app.respondsToSelector_(\"bundleIdentifier\") ? String(app.bundleIdentifier() || \"\") : \"\";\n    return !!bid && GAME_RE.test(bid);\n  } catch (e) { return false; }\n}\n\nfunction applyVisibility() {\n  const on = !!pref(\"enabled\");\n  const wantsHide = on && (!!pref(\"autoHide\") || !!pref(\"hideWithKeyboard\") || !!pref(\"hideInGames\"));\n  if (!wantsHide && !visHidden) return;\n  if (!on) {\n    if (visHidden) {\n      visHidden = false;\n      for (const dock of docks()) try { dock.setAlpha_(1); } catch (e) {}\n    }\n    return;\n  }\n  const kb = !!pref(\"hideWithKeyboard\") && isKeyboardVisible();\n  const gm = !!pref(\"hideInGames\") && isGameFrontmost();\n  const idle = !!pref(\"autoHide\") && (Date.now() - lastTouchMs > IDLE_MS);\n  if (kb || gm) {\n    visHidden = true;\n    for (const dock of docks()) try { if (Number(dock.alpha()) > 0.01) dock.setAlpha_(0); } catch (e) {}\n  } else if (idle) {\n    // Keep 0.02 alpha so UIKit still delivers touches to wake the dock back up\n    visHidden = true;\n    for (const dock of docks()) try { if (Number(dock.alpha()) > 0.05) dock.setAlpha_(0.02); } catch (e) {}\n  } else if (visHidden) {\n    visHidden = false;\n    for (const dock of docks()) try { dock.setAlpha_(1); } catch (e) {}\n  }\n}\n\n// ---- Smart Dock (smartOn, recentApps, timeSuggestions) ----\nconst recentAppsMap = {};\n\nfunction iconBundleId(iconView) {\n  try {\n    const ic = iconView.icon();\n    if (!ic) return \"\";\n    if (ic.respondsToSelector_(\"applicationBundleID\")) {\n      const id = ic.applicationBundleID();\n      if (id) return String(id);\n    }\n    if (ic.respondsToSelector_(\"leafIdentifier\")) {\n      const id = ic.leafIdentifier();\n      if (id) return String(id);\n    }\n  } catch (e) {}\n  return \"\";\n}\n\nfunction recordAppLaunch(iconView) {\n  const bid = iconBundleId(iconView);\n  if (!bid) return;\n  const cur = recentAppsMap[bid] || { count: 0, lastMs: 0 };\n  cur.count += 1;\n  cur.lastMs = Date.now();\n  recentAppsMap[bid] = cur;\n}\n\nfunction timeOfDayScore(bid) {\n  const h = new Date().getHours();\n  const s = bid.toLowerCase();\n  if (h >= 6 && h < 11) {\n    if (/mail|calendar|weather|clock|news|notes|reminders/.test(s)) return 3;\n  } else if (h >= 11 && h < 18) {\n    if (/mobilephone|mobilesms|safari|whatsapp|telegram|slack|teams|notes|maps|mail/.test(s)) return 3;\n  } else {\n    if (/music|youtube|netflix|spotify|photos|camera|podcasts|tv|instagram|tiktok|twitter|x.|game/.test(s)) return 3;\n  }\n  return 0;\n}\n\nlet smartAdded = false;\nfunction applySmartDock() {\n  const on = !!pref(\"enabled\");\n  const smart = on && !!pref(\"smartOn\");\n  const useRecents = smart && !!pref(\"recentApps\");\n  const useTime = smart && !!pref(\"timeSuggestions\");\n  if ((!smart || (!useRecents && !useTime)) && !smartAdded) return;\n  const icons = dockIcons();\n  if (!smart || (!useRecents && !useTime)) {\n    for (const v of icons) removeTagged(v, TAG_SMART);\n    smartAdded = false;\n    return;\n  }\n  smartAdded = true;\n  const scored = icons.map(v => {\n    const bid = iconBundleId(v);\n    let score = 0;\n    if (useRecents && bid && recentAppsMap[bid]) {\n      const rec = recentAppsMap[bid];\n      const recency = Math.max(0, 1 - (Date.now() - rec.lastMs) / (3600 * 1000));\n      score += rec.count * 2 + recency * 3;\n    }\n    if (useTime && bid) score += timeOfDayScore(bid);\n    return { v, score };\n  });\n  scored.sort((a, b) => b.score - a.score);\n  const winners = scored.filter(x => x.score > 0).slice(0, 2);\n  for (const item of scored) {\n    const isTop = winners.some(w => w.v.isEqual_(item.v));\n    if (!isTop) {\n      removeTagged(item.v, TAG_SMART);\n      continue;\n    }\n    let dot = findTagged(item.v, TAG_SMART);\n    if (!dot) {\n      dot = cls(\"UIView\").alloc().initWithFrame_([0, 0, 6, 6]);\n      dot.setTag_(TAG_SMART);\n      dot.setUserInteractionEnabled_(false);\n      try { dot.setBackgroundColor_(cls(\"UIColor\").colorWithRed_green_blue_alpha_(0.22, 0.78, 1.0, 0.95)); } catch (e) {}\n      try { dot.layer().setCornerRadius_(3); } catch (e) {}\n      whenGone(dot, \"removeFromSuperview\", 0);\n      item.v.addSubview_(dot);\n    }\n    try {\n      const b = item.v.bounds();\n      dot.setFrame_([(b[2] - 6) / 2, -2, 6, 6]);\n    } catch (e) {}\n  }\n}\n\n// ---- One-shot icon animations (bounceOnOpen, pulseOnNotify) ----\nfunction triggerOpenBounce(iconView) {\n  try {\n    const l = iconView.layer();\n    l.removeAnimationForKey_(OPEN_KEY);\n    const anim = cls(\"CAKeyframeAnimation\").animationWithKeyPath_(\"transform.scale\");\n    anim.setValues_([1.0, 1.28, 0.92, 1.08, 1.0]);\n    anim.setDuration_(0.42);\n    anim.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"easeInEaseOut\"));\n    l.addAnimation_forKey_(anim, OPEN_KEY);\n  } catch (e) {}\n}\n\nfunction triggerNotifyPulse(iconView) {\n  try {\n    const l = iconView.layer();\n    l.removeAnimationForKey_(NOTIFY_KEY);\n    const anim = cls(\"CAKeyframeAnimation\").animationWithKeyPath_(\"transform.scale\");\n    anim.setValues_([1.0, 1.18, 0.96, 1.12, 1.0]);\n    anim.setDuration_(0.55);\n    anim.setRepeatCount_(2);\n    anim.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"easeInEaseOut\"));\n    l.addAnimation_forKey_(anim, NOTIFY_KEY);\n  } catch (e) {}\n}\n\n// ---- Hooks for touches, auto-hide wake, app launch, and notifications ----\n// Installed only after one of the features that needs them is turned on.\nlet featureHooksInstalled = false;\nfunction featureHooksWanted() {\n  if (!pref(\"enabled\")) return false;\n  return !!(pref(\"showSearch\") || pref(\"appLibraryButton\") || pref(\"autoHide\") || pref(\"hideWithKeyboard\") || pref(\"hideInGames\") || pref(\"bounceOnOpen\") || pref(\"pulseOnNotify\") || (pref(\"smartOn\") && (pref(\"recentApps\") || pref(\"timeSuggestions\"))));\n}\nfunction ensureFeatureHooks() {\n  if (featureHooksInstalled || !featureHooksWanted()) return;\n  featureHooksInstalled = true;\ntry {\n  hook(\"SBDockView\", \"touchesBegan:withEvent:\", (self, orig, touches, ev) => {\n    if (pref(\"enabled\") && (pref(\"autoHide\") || pref(\"hideWithKeyboard\") || pref(\"hideInGames\"))) wakeDock();\n    return orig();\n  });\n} catch (e) { log(\"ArcDock: hook SBDockView touchesBegan\", e); }\n\ntry {\n  hook(\"SBDockView\", \"touchesEnded:withEvent:\", (self, orig, touches, ev) => {\n    wakeDock();\n    handleDockTap(self, touches);\n    return orig();\n  });\n} catch (e) { log(\"ArcDock: hook SBDockView touchesEnded\", e); }\n\ntry {\n  hook(\"SBIconListView\", \"touchesBegan:withEvent:\", (self, orig, touches, ev) => {\n    if (adIsDock(self)) wakeDock();\n    return orig();\n  });\n} catch (e) {}\n\ntry {\n  hook(\"SBIconListView\", \"touchesEnded:withEvent:\", (self, orig, touches, ev) => {\n    if (adIsDock(self)) { wakeDock(); handleDockTap(self, touches); }\n    return orig();\n  });\n} catch (e) {}\n\ntry {\n  hook(\"SBRootFolderView\", \"scrollViewDidScroll:\", (self, orig, sv) => {\n    if (visHidden) wakeDock();\n    return orig();\n  });\n} catch (e) {}\n\nfor (const clsName of [\"SBIconController\", \"SBHIconManager\"]) {\n  try {\n    hook(clsName, \"iconTapped:\", (self, orig, iconView) => {\n      wakeDock();\n      try {\n        if (iconView) {\n          if (pref(\"enabled\") && pref(\"smartOn\") && (pref(\"recentApps\") || pref(\"timeSuggestions\"))) recordAppLaunch(iconView);\n          if (pref(\"enabled\") && pref(\"bounceOnOpen\")) triggerOpenBounce(iconView);\n        }\n      } catch (e) {}\n      return orig();\n    });\n  } catch (e) {}\n}\n\ntry {\n  hook(\"NCNotificationDispatcher\", \"postNotificationWithRequest:\", (self, orig, req) => {\n    const r = orig();\n    try {\n      if (pref(\"enabled\") && pref(\"pulseOnNotify\") && req && req.respondsToSelector_(\"sectionIdentifier\")) {\n        const sid = String(req.sectionIdentifier() || \"\");\n        if (sid) {\n          for (const v of dockIcons()) {\n            if (iconBundleId(v) === sid) triggerNotifyPulse(v);\n          }\n        }\n      }\n    } catch (e) {}\n    return r;\n  });\n} catch (e) {}\n\ntry {\n  hook(\"SBIconView\", \"_updateAccessoryViewWithAnimation:\", (self, orig, animated) => {\n    const r = orig();\n    try {\n      if (pref(\"enabled\") && pref(\"pulseOnNotify\") && animated) {\n        const inDock = dockIcons().some(v => v.isEqual_(self));\n        if (inDock) triggerNotifyPulse(self);\n      }\n    } catch (e) {}\n    return r;\n  });\n} catch (e) {}\n\n}\n\nlet applied = \"\";\n\nfunction apply() {\n  const on = !!pref(\"enabled\");\n  const motion = String(pref(\"motion\") || \"bob\");\n  const duration = Number(pref(\"duration\")) || 0.9;\n  const amplitude = Number(pref(\"amplitude\")) || 8;\n  const sig = (on ? \"1\" : \"0\") + \"|\" + motion + \"|\" + duration + \"|\" + amplitude;\n  const changed = sig !== applied;\n  applied = sig;\n  for (const dock of docks()) {\n    applyLook(dock);\n    if (changed) clearDock(dock);\n    if (!on || motion === \"off\" || motion === \"equalizer\") {\n      clearDock(dock);\n      continue;\n    }\n    if (changed || !dock.layer().animationForKey_(KEY)) addDock(dock, motion, duration, amplitude);\n  }\n  if (on && motion === \"equalizer\") applyEqualizer(duration, amplitude);\n  else if (eqActive) clearEqualizer();\n\n  applyLabels();\n  applyDots();\n  applyTintIcons();\n  applyWidgets();\n  applySmartDock();\n  applyVisibility();\n  ensureFeatureHooks();\n  try { if (adOn || !!pref(\"enabled\")) adUpdate(); } catch (e) {}\n}\n\nfunction dockIcons() {\n  const out = [];\n  for (const dock of docks()) {\n    for (const v of descendants(dock)) {\n      try { if (v.isKindOfClass_(\"SBIconView\")) out.push(v); } catch (e) {}\n    }\n  }\n  return out;\n}\nfunction applyLabels() {\n  const hide = !!pref(\"enabled\") && !!pref(\"hideLabels\");\n  if (hide) {\n    for (const v of dockIcons()) try { v.setIconLabelAlpha_(0); } catch (e) {}\n  } else if (labelHidden) {\n    for (const v of dockIcons()) try { v.setIconLabelAlpha_(1); } catch (e) {}\n  }\n  labelHidden = hide;\n}\nfunction applyDots() {\n  const hide = !!pref(\"enabled\") && !!pref(\"hidePageDots\");\n  if (hide === dotsHidden) return;\n  dotsHidden = hide;\n  for (const d of views(\"SBIconListPageControl\")) { try { whenGone(d, \"setHidden:\", 0); d.setHidden_(hide); } catch (e) {} }\n}\n\nlet active = true;\nlet labelHidden = false, dotsHidden = false;\napply();\nonPrefs(apply);\nonSwitch(state => { active = state; applied = \"\"; apply(); });\nevery(2, () => { if (active) apply(); });      // a dock that was made later\n\n\n// ---- more than four icons in the dock (4..10) ----\n// The method DockPlus (Lober26) uses: the list's layout numbers (portrait/landscape, the active and the\n// provider's configuration), the model's grid size and the list's visible ranges; SpringBoard lays the\n// dock out itself after that. Icon views are scaled to the dock's width. Nothing is saved.\nconst AD_MAX = 10;\nlet adOn = true, adStates = [], adNextScan = 0, adScaled = [];\n\nfunction adIsDock(list) {\n  try { const l = String(list.iconLocation()); return l === 'SBIconLocationDock' || l === 'SBIconLocationFloatingDock'; } catch (e) { return false; }\n}\nfunction adAxis(pair) {\n  if (!Array.isArray(pair) || pair.length !== 2) return -1;\n  return pair.findIndex((n, i) => Number.isInteger(n) && n >= 4 && n <= AD_MAX && pair[1 - i] === 1);\n}\nfunction adConfigs(list) {\n  const out = [list.layout().layoutConfiguration()];\n  if (list.respondsToSelector_('layoutProvider')) {\n    const p = list.layoutProvider();\n    if (p && p.respondsToSelector_('layoutForIconLocation:')) {\n      const s = p.layoutForIconLocation_(list.iconLocation());\n      const c = s && s.layoutConfiguration();\n      if (c) out.push(c);\n    }\n  }\n  return out;\n}\nfunction adDockIsVertical(w, h) {\n  // dockHeight grows the dock. Do not treat that extra height as a vertical dock,\n  // which would put the icons into one column (the \"rows\" overlap).\n  if (h > w && adAppliedDockHeight > 0 && (h - adAppliedDockHeight) <= w) return false;\n  return h > w;\n}\nfunction adRelayout(list, n) {\n  if (list.respondsToSelector_('setVisibleColumnRange:visibleRowRange:')) {\n    const b = list.bounds(), w = b[2], h = b[3];\n    if (w > 0 && h > 0) {\n      const vertical = adDockIsVertical(w, h);\n      list.setVisibleColumnRange_visibleRowRange_([0, vertical ? 1 : n], [0, vertical ? n : 1]);\n    }\n  }\n  list.setIconsNeedLayout();\n  list.layoutIconsNow();\n}\nfunction adResize(state, target) {\n  const list = state.list, model = list.model(), cfgs = adConfigs(list);\n  const grid = model.gridSize(), i = adAxis(grid);\n  if (i < 0 || grid[i] !== model.maxNumberOfIcons()) throw Error('unsupported model grid ' + JSON.stringify(grid));\n  if (grid[i] !== 4 && grid[i] !== state.last && grid[i] !== target) throw Error('another dock configuration is active');\n  const changes = [];\n  for (const cfg of cfgs) for (const o of ['Portrait', 'Landscape']) {\n    const a = cfg.call('numberOf' + o + 'Columns'), b = cfg.call('numberOf' + o + 'Rows'), pair = [a, b];\n    const j = adAxis(pair);\n    if (o === 'Landscape' && a === 0 && b === 0) continue;\n    if (j < 0) throw Error('unsupported ' + o + ' ' + a + 'x' + b);\n    if (pair[j] !== 4 && pair[j] !== state.last && pair[j] !== target) throw Error('another dock layout is active');\n    if (pair[j] !== target) changes.push([cfg, o + (j ? 'Rows' : 'Columns'), pair[j]]);\n  }\n  if (grid[i] === target && !changes.length) {\n    state.model = model;\n    if (state.ranged !== target) { adRelayout(list, target); state.ranged = target; log('ArcDock icons: relayout at ' + target); }\n    return;\n  }\n  if (grid[i] !== target && !model.respondsToSelector_('setGridSize:')) throw Error('setGridSize: unavailable');\n  if (target < grid[i]) {\n    const used = model.respondsToSelector_('numberOfIcons') ? model.numberOfIcons() : list.icons().length;\n    if (!Number.isInteger(used) || used > target) throw Error('remove extra icons before reducing to ' + target);\n  }\n  const undo = [];\n  try {\n    for (const [cfg, key, old] of changes) {\n      if (cfg.call('numberOf' + key) === target) continue;\n      undo.push(() => cfg.call('setNumberOf' + key + ':', old));\n      cfg.call('setNumberOf' + key + ':', target);\n      if (cfg.call('numberOf' + key) !== target) throw Error('layout unchanged');\n    }\n    if (grid[i] !== target) {\n      const g2 = grid.slice(); g2[i] = target;\n      undo.push(() => model.setGridSize_(grid));\n      model.setGridSize_(g2);\n      if (model.maxNumberOfIcons() !== target) throw Error('capacity unchanged');\n    }\n    adRelayout(list, target);\n    if (model.maxNumberOfIcons() !== target) throw Error('capacity reset after layout');\n    state.last = target; state.model = model; state.ranged = target;\n    log('ArcDock icons: capacity=' + target + ' configs=' + cfgs.length);\n  } catch (e) {\n    for (const r of undo.reverse()) try { r(); } catch (err) {}\n    if (undo.length) try { adRelayout(list, grid[i]); } catch (err) {}\n    throw e;\n  }\n}\nfunction adTransformMatches(t, s) {\n  return t.length === 6 && t.every((v, i) => Math.abs(v - ((i === 0 || i === 3) ? s : 0)) < 0.0001);\n}\n// how the icons sit in the dock for a shape: [rotation (rad), dx, dy, scaleMul]\nfunction shapeAt(shape, deg, i, n) {\n  const half = (n - 1) / 2, u = half ? (i - half) / half : 0;\n  const rad = deg * Math.PI / 180;\n  if (shape === 'arc') return [u * rad, 0, -Math.abs(u) * deg * 1.6, 1];\n  if (shape === 'fan') return [u * rad * 1.8, 0, -(1 - Math.abs(u)) * deg * 0.8, 1];\n  if (shape === 'radial') { const a = u * rad * 2; return [a, Math.sin(a) * deg * 3, -(1 - Math.cos(a)) * deg * 3, 1]; }\n  if (shape === 'stack3d') return [u * rad * 1.5, 0, -(1 - Math.abs(u)) * 14, 0.92];\n  if (shape === 'grid25') return [0, 0, (i % 2) ? 16 : -16, 0.86];\n  return [0, 0, 0, 1];\n}\nfunction adPlace(view, s, rot, dx, dy) {\n  const c = Math.cos(rot), sn = Math.sin(rot);\n  view.setTransform_([s * c, s * sn, -s * sn, s * c, dx, dy]);\n}\nfunction adFit(list, n, next) {\n  const b = list.bounds(), w = b[2], h = b[3], vertical = adDockIsVertical(w, h);\n  if (!(w > 0 && h > 0)) return;\n  const icons = list.subviews().filter(v => v.isKindOfClass_('SBIconView'));\n  if (!icons.length) return;\n  const centers = icons.map(v => v.center()[vertical ? 1 : 0]).sort((x, y) => x - y);\n  let pitch = Math.max(w, h) / Math.max(n, icons.length);\n  for (let i = 1; i < centers.length; i++) pitch = Math.min(pitch, centers[i] - centers[i - 1]);\n  if (!(pitch > 4)) return;\n  const cap = Math.max(1, Math.min(1.2, Number(pref('iconScale')) || 1));\n  const shape = String(pref('shape') || 'bar');\n  const deg = Number(pref('arcDeg')) || 6;\n  const order = icons.slice().sort((x, y) => x.center()[vertical ? 1 : 0] - y.center()[vertical ? 1 : 0]);\n  order.forEach((view, idx) => {\n    const vb = view.bounds(), vw = vb[2], vh = vb[3];\n    const sp = shapeAt(shape, deg, idx, order.length);\n    const s = Math.min(cap, (pitch - 4) / (vertical ? vh : vw), Math.min(w, h) / (vertical ? vw : vh)) * sp[3];\n    if (!(s > 0)) return;\n    const old = adScaled.find(e => e.view.isEqual_(view));\n    const t = view.transform();\n    const same = (arr) => t.length === 6 && arr && t.every((v, k) => Math.abs(v - arr[k]) < 0.0001);\n    if (!adTransformMatches(t, 1) && !(old && same(old.t))) return;\n    const c = Math.cos(sp[0]), sn = Math.sin(sp[0]);\n    const nt = [s * c, s * sn, -s * sn, s * c, sp[1], sp[2]];\n    adPlace(view, s, sp[0], sp[1], sp[2]);\n    next.push({ view, t: nt });\n  });\n}\nfunction adScan() {\n  const found = [];\n  let lists = [];\n  try { lists = views('SBIconListView'); } catch (e) { log('ArcDock icons: scan ' + e); }\n  for (const list of lists) try {\n    if (!adIsDock(list) || !list.window()) continue;\n    found.push(adStates.find(s => s.list.isEqual_(list)) || { list, last: 4 });\n  } catch (e) {}\n  if (!found.length) log('ArcDock icons: dock list not found (' + lists.length + ' lists)');\n  return found;\n}\nfunction adUpdate() {\n  const now = Date.now(), next = [];\n  const enabled = !!pref('enabled');\n  if ((adOn || enabled) && now >= adNextScan) { adStates = adScan(); adNextScan = now + 30000; }\n  const want = Math.min(AD_MAX, Math.max(4, Math.round(Number(pref('icons')) || 10)));\n  for (const st of adStates) try {\n    if (adOn && !st.list.window()) { adNextScan = 0; continue; }\n    adResize(st, adOn ? want : 4);\n    if (adOn || enabled) adFit(st.list, want, next);\n  } catch (e) { log('ArcDock icons: ' + e); }\n  for (const e of adScaled) try {\n    if (next.some(n => { try { return n.view.isEqual_(e.view); } catch (err) { return false; } })) continue;\n    const t = e.view.transform();\n    if (t.length === 6 && e.t && t.every((v, k) => Math.abs(v - e.t[k]) < 0.0001)) e.view.setTransform_([1, 0, 0, 1, 0, 0]);\n  } catch (err) {}\n  adScaled = next;\n}\nfunction adCopy(source, orig) {\n  const copy = orig();\n  if (!adOn || !copy) return copy;\n  try {\n    const owner = adStates.find(s => s.last > 4 && s.model && s.model.isEqual_(source));\n    if (!owner || copy.isEqual_(source) || copy.maxNumberOfIcons() !== 4) return copy;\n    const grid = copy.gridSize(), i = adAxis(grid);\n    if (i >= 0 && grid[i] === 4 && source.maxNumberOfIcons() === owner.last && copy.respondsToSelector_('setGridSize:')) {\n      const g2 = grid.slice(); g2[i] = owner.last;\n      copy.setGridSize_(g2);\n    }\n  } catch (e) {}\n  return copy;\n}\ntry { hook('SBIconListModel', 'copyWithZone:', adCopy); } catch (e) { log('ArcDock icons: hook ' + e); }\nfunction adConfigure() { adOn = !!pref('iconsOn') && !!pref('enabled'); adNextScan = 0; adUpdate(); }\nonPrefs(adConfigure);\nonSwitch(on => { adOn = on && !!pref('iconsOn'); adNextScan = 0; adUpdate(); });\nevery(3, () => { if (adOn || !!pref('enabled')) adUpdate(); });\nadOn = !!pref('iconsOn') && !!pref('enabled');\nadUpdate();\n"
+}
