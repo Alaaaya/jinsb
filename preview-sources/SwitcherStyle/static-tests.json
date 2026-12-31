@@ -1,0 +1,11 @@
+{
+  "javascriptSyntax": "PASS",
+  "packMirrorConsistency": "PASS",
+  "tenUniqueStyles": "PASS",
+  "tenUniqueBackgrounds": "PASS",
+  "fourLayoutFamilies": "PASS",
+  "networkReferences": "NONE",
+  "styleValueBounds": "PASS",
+  "reducedMotionCSS": "PRESENT",
+  "browserQA": "PENDING"
+}

@@ -1,0 +1,4 @@
+'use strict';
+const slider=document.getElementById('charge'),battery=document.querySelector('.battery');
+function setCharge(value){const n=Number(value);const charge=Number.isFinite(n)?Math.min(100,Math.max(0,Math.round(n))):67;slider.value=String(charge);battery.style.setProperty('--charge',charge);battery.setAttribute('aria-valuenow',String(charge));battery.dataset.empty=String(charge===0);document.getElementById('percentage').textContent=String(charge);document.getElementById('output').textContent=charge+'%';document.getElementById('status').textContent=charge===100?'Fully charged':'Charging';}
+slider.addEventListener('input',()=>setCharge(slider.value));document.querySelectorAll('[data-charge]').forEach(b=>b.addEventListener('click',()=>setCharge(b.dataset.charge)));document.getElementById('still').addEventListener('change',e=>document.documentElement.classList.toggle('still',e.target.checked));setCharge(slider.value);
