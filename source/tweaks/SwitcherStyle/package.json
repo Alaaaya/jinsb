@@ -1,10 +1,10 @@
 {
   "id": "com.alaaya.switcherstyle",
   "name": "SwitcherStyle",
-  "version": "1.3",
+  "version": "1.4",
   "author": "Alaaaya",
   "section": "Multitasking",
-  "description": "Ten looks for the App Switcher cards (from the SwitcherStyle pack): card radius, surface colour, accent rim, shadow, and the layout — fan, stack, spread or orbit.",
+  "description": "Ten looks for the App Switcher cards: card radius, corner curve, surface colour, accent rim, shadow and backdrop tint.",
   "prefs": [
     {
       "key": "enabled",
