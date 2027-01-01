@@ -1,0 +1,24 @@
+{
+ "id": "com.alaaya.editmenu",
+ "name": "EditMenuPlus",
+ "version": "1.0",
+ "author": "Alaaaya",
+ "description": "Two extra items in the text edit menu: text direction right-to-left / left-to-right. · زرّان زيادة بقائمة التحرير: من اليمين لليسار / من اليسار لليمين.",
+ "section": "Apps",
+ "app": "com.apple.mobilenotes",
+ "prefs": [
+  {
+   "key": "rtl",
+   "title": "Right-to-left · من اليمين لليسار",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "ltr",
+   "title": "Left-to-right · من اليسار لليمين",
+   "kind": "switch",
+   "default": true
+  }
+ ],
+ "script": "// EditMenuPlus 1.0 - two more items in the edit menu (Copy / Paste / Select ...):\n// writing direction. They are real UIResponder actions, so no block is needed.\n// Runs in the app named by \"app\" in package.json (Apps tab).\n\nconst root = cls(\"UIMenuController\");\nlet made = 0;\nif (root) {\n  const mc = root.sharedMenuController();\n  if (mc) {\n    const list = [];\n    if (pref(\"rtl\")) {\n      const it = cls(\"UIMenuItem\").alloc().initWithTitle_action_(\"من اليمين لليسار\", \"makeTextWritingDirectionRightToLeft:\");\n      if (it) list.push(it);\n    }\n    if (pref(\"ltr\")) {\n      const it = cls(\"UIMenuItem\").alloc().initWithTitle_action_(\"من اليسار لليمين\", \"makeTextWritingDirectionLeftToRight:\");\n      if (it) list.push(it);\n    }\n    mc.setMenuItems_(list);\n    made = list.length;\n    log(\"EditMenuPlus: items=\" + made);\n  } else log(\"EditMenuPlus: no shared UIMenuController\");\n} else log(\"EditMenuPlus: no UIMenuController class\");\n"
+}
