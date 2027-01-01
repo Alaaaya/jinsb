@@ -1,5 +1,5 @@
-// SwitcherStyle 1.5 - ten looks for the App Switcher cards (from the SwitcherStyle preview pack).
-// 1.4 lost the switcher (jinsb bridge has no SBMainSwitcherViewController), so 1.5 goes back to the
+// SwitcherStyle 1.6 - ten looks for the App Switcher cards (from the SwitcherStyle preview pack).
+// 1.4 lost the switcher (jinsb bridge has no SBMainSwitcherViewController), so 1.5 went back to the
 // 1.3 way that DID find cards on iOS 27 (views() + SBFluidSwitcherViewController viewDidAppear:),
 // adds SBReusableSnapshotItemContainer, logs every card's frame, and styles the real (big) cards
 // plus every clipping subview inside them (snapshot view / image view).
@@ -100,6 +100,104 @@ function ssClipDeep(root, radius, depth) {
   return n;
 }
 
+
+// ---------- Close All button ----------
+let ssBtn = null;
+let ssBtnTried = false;
+let ssBtnCount = 0;
+
+function ssCloseAllOn() {
+  try { const v = pref("closeAllOn"); return v === undefined || v === null ? true : !!v; } catch (e) { return true; }
+}
+
+function ssHas(obj, sel) {
+  try { return !!obj.respondsToSelector_(sel); } catch (e) {}
+  try { return !!obj.instancesRespondToSelector_(sel); } catch (e) {}
+  return false;
+}
+
+function ssKillApps() {
+  let ac = null;
+  try { ac = cls("SBApplicationController"); } catch (e) { ac = null; }
+  if (!ac) { log("SwitcherStyle: closeAll no SBApplicationController"); return; }
+  let s = null;
+  for (const sel of ["sharedInstance", "sharedInstanceIfExists"]) {
+    try { if (!s && ssHas(ac, sel)) s = ac.call(sel); } catch (e) {}
+  }
+  if (!s) { log("SwitcherStyle: closeAll no appController instance"); return; }
+  log("SwitcherStyle: closeAll methods killAllApps=" + ssHas(s, "killAllApps") + " allApplications=" + ssHas(s, "allApplications") + " applications=" + ssHas(s, "applications"));
+  let apps = [];
+  for (const sel of ["allApplications", "applications"]) {
+    try { if (!apps.length && ssHas(s, sel)) { const a = s.call(sel); if (a && a.length) apps = a; } } catch (e) {}
+  }
+  let killed = 0, tried = 0;
+  for (const a of apps) {
+    if (!a) continue;
+    let running = true;
+    try { if (ssHas(a, "isRunning")) running = !!a.call("isRunning"); } catch (e) {}
+    if (!running) continue;
+    tried++;
+    try { a.call("kill"); killed++; continue; } catch (e) {}
+    try { a.call("terminateWithReason:", "user"); killed++; continue; } catch (e) {}
+    try { a.call("_kill"); killed++; continue; } catch (e) {}
+  }
+  if (!killed) {
+    try { if (ssHas(s, "killAllApps")) { s.call("killAllApps"); killed = -1; } } catch (e) { log("SwitcherStyle: closeAll killAllApps err " + e); }
+  }
+  log("SwitcherStyle: closeAll apps=" + apps.length + " running=" + tried + " killed=" + killed);
+  // close the switcher itself
+  try {
+    const mc = cls("SBMainSwitcherViewController");
+    if (mc) for (const sel of ["sharedInstanceIfExists", "sharedInstance"]) {
+      try {
+        if (ssHas(mc, sel)) {
+          const m = mc.call(sel);
+          if (m) {
+            for (const d of ["dismissSwitcherAnimated:", "dismissSwitcherAnimated:completion:"]) {
+              try { if (ssHas(m, d)) { m.call(d, true, null); log("SwitcherStyle: closeAll dismissed by " + d); break; } } catch (e) {}
+            }
+          }
+          break;
+        }
+      } catch (e) {}
+    }
+  } catch (e) { log("SwitcherStyle: closeAll dismiss err " + e); }
+}
+
+function ssButtonEnsure(root) {
+  if (!ssCloseAllOn()) { return; }
+  if (!ssBtn) {
+    if (ssBtnTried) return;
+    ssBtnTried = true;
+    try {
+      const B = cls("UIButton");
+      if (!B) { log("SwitcherStyle: closeAll no UIButton class"); return; }
+      let b = null;
+      try { b = B.buttonWithType_(1); } catch (e) { b = null; }
+      if (!b) { try { b = B.alloc().initWithFrame_([0, 0, 200, 48]); } catch (e) { b = null; } }
+      if (!b) { log("SwitcherStyle: closeAll button alloc failed"); return; }
+      try { b.setTitle_forState_("إغلاق الكل", 0); } catch (e) { log("SwitcherStyle: closeAll setTitle err " + e); }
+      try { b.setTitleColor_forState_(ssColor("FFFFFF", 1), 0); } catch (e) {}
+      try { b.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(16)); } catch (e) {}
+      try { b.setBackgroundColor_(ssColor("1C1C1E", 0.86)); } catch (e) {}
+      try { b.layer().setCornerRadius_(24); b.layer().setMasksToBounds_(true); } catch (e) {}
+      try { b.addTarget_action_forControlEvents_(b, "ssCloseAllTap:", 64); } catch (e) { log("SwitcherStyle: closeAll addTarget err " + e); }
+      ssBtn = b;
+      log("SwitcherStyle: closeAll button made");
+    } catch (e) { log("SwitcherStyle: closeAll make err " + e); }
+    if (!ssBtn) return;
+  }
+  try {
+    const W = Number(device && device.width) || 402, H = Number(device && device.height) || 874;
+    const bw = 168, bh = 46, bx = Math.round((W - bw) / 2), by = Math.round(H - 118);
+    ssBtn.setFrame_([bx, by, bw, bh]);
+    ssBtn.setHidden_(false);
+    if (!ssBtn.superview()) root.addSubview_(ssBtn);
+    else if (ssBtn.superview().isEqual_(root) === false) { root.addSubview_(ssBtn); }
+    ssBtnCount++;
+  } catch (e) { log("SwitcherStyle: closeAll place err " + e); }
+}
+
 let ssMatched = 0;
 function ssRefresh() {
   try {
@@ -116,7 +214,7 @@ function ssRefresh() {
     let done = 0;
     for (const c of cards) {
       const info = ssInfo(c);
-      try { log("SwitcherStyle: v1.5 card " + info.cls + " x=" + info.x + " y=" + info.y + " w=" + info.w + " h=" + info.h); } catch (e) {}
+      try { log("SwitcherStyle: v1.6 card " + info.cls + " x=" + info.x + " y=" + info.y + " w=" + info.w + " h=" + info.h); } catch (e) {}
       const big = info.w >= 200 || info.h >= 200;
       if (!on || !big) continue;
       let layer = null; try { layer = c.layer(); } catch (e) { layer = null; }
@@ -139,6 +237,18 @@ function ssRefresh() {
       try { log("SwitcherStyle: styled " + info.cls + " r=" + radius + " clipped=" + clipped + " rim=" + (rim ? st.rim : 0) + " style=" + styleId); } catch (e) {}
     }
     if (done !== ssMatched) { ssMatched = done; log("SwitcherStyle: cards=" + done + " of " + cards.length + " r=" + radius + " style=" + styleId + " rim=" + (rim ? st.rim : 0) + " shadow=" + (shadow ? st.shadow : 0) + " tint=" + tint); }
+    // Close All button under the cards (root = top-most superview of a big card)
+    try {
+      let rootView = null;
+      for (const c of cards) {
+        const info = ssInfo(c);
+        if (info.w < 200 && info.h < 200) continue;
+        let p = c;
+        for (let i = 0; i < 40; i++) { let sp = null; try { sp = p.superview(); } catch (e) { sp = null; } if (!sp) break; p = sp; }
+        rootView = p; break;
+      }
+      if (rootView) ssButtonEnsure(rootView);
+    } catch (e) { log("SwitcherStyle: closeAll refresh err " + e); }
     if (tint) {
       try {
         const bg = ssColor(st.bg, 1);
@@ -155,9 +265,23 @@ try {
       try { if (typeof after === "function") after(0.1, ssRefresh); else ssRefresh(); } catch (e) {}
       return r;
     });
-    log("SwitcherStyle: v1.5 hooked SBFluidSwitcherViewController viewDidAppear:");
+    log("SwitcherStyle: v1.6 hooked SBFluidSwitcherViewController viewDidAppear:");
   } else { log("SwitcherStyle: no class SBFluidSwitcherViewController"); }
 } catch (e) { log("SwitcherStyle: hook", e); }
+
+try {
+  const okTap = hook("UIControl", "sendAction:to:forEvent:", (self, orig, action, target, ev) => {
+    try {
+      if (ssBtn && self && self.isEqual_ && self.isEqual_(ssBtn)) {
+        log("SwitcherStyle: closeAll tapped");
+        ssKillApps();
+        return true;
+      }
+    } catch (e) { log("SwitcherStyle: closeAll tap err " + e); }
+    return orig(action, target, ev);
+  });
+  log("SwitcherStyle: v1.6 closeAll hook=" + okTap);
+} catch (e) { log("SwitcherStyle: closeAll hook err " + e); }
 
 try {
   every(1.0, ssRefresh);
@@ -166,4 +290,4 @@ try {
 } catch (e) { log("SwitcherStyle: timers", e); }
 
 ssRefresh();
-log("SwitcherStyle: on v1.5 style=" + ssStyle().id + " enabled=" + ssOn() + " cards=" + ssCards().length);
+log("SwitcherStyle: on v1.6 style=" + ssStyle().id + " enabled=" + ssOn() + " cards=" + ssCards().length);

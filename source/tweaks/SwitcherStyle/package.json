@@ -1,7 +1,7 @@
 {
   "id": "com.alaaya.switcherstyle",
   "name": "SwitcherStyle",
-  "version": "1.5",
+  "version": "1.6",
   "author": "Alaaaya",
   "section": "Multitasking",
   "description": "Ten looks for the App Switcher cards: card radius, corner curve, surface colour, accent rim, shadow and backdrop tint.",
@@ -78,6 +78,12 @@
     {
       "key": "tintOn",
       "title": "Style backdrop colour",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "closeAllOn",
+      "title": "Close All button under the cards",
       "kind": "switch",
       "default": true
     },
