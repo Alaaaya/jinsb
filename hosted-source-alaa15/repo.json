@@ -61,13 +61,13 @@
     {
       "id": "com.alaaya.editmenu",
       "name": "EditMenuPlus",
-      "version": "1.0",
+      "version": "1.1",
       "author": "Alaaaya",
       "description": "Two extra items in the text edit menu: text direction right-to-left / left-to-right. · زرّان زيادة بقائمة التحرير: من اليمين لليسار / من اليسار لليمين.",
       "section": "Apps",
       "app": "com.apple.mobilenotes",
-      "file": "packages/com.alaaya.editmenu-1.0.json",
-      "sha256": "98cd8f24d5c90f0650d506622da5983091cba7ac4aa3a55fb9e1eeb08b3accfc"
+      "file": "packages/com.alaaya.editmenu-1.1.json",
+      "sha256": "4a1fea562eab9818fc679de25d99470f4c8838f769208f9a7f7f08b3d6bbbab8"
     }
   ]
 }
