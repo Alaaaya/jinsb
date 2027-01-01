@@ -1,8 +1,9 @@
-// SwitcherStyle 1.6 - ten looks for the App Switcher cards (from the SwitcherStyle preview pack).
-// 1.4 lost the switcher (jinsb bridge has no SBMainSwitcherViewController), so 1.5 went back to the
-// 1.3 way that DID find cards on iOS 27 (views() + SBFluidSwitcherViewController viewDidAppear:),
-// adds SBReusableSnapshotItemContainer, logs every card's frame, and styles the real (big) cards
-// plus every clipping subview inside them (snapshot view / image view).
+// SwitcherStyle 1.7 - ten looks for the App Switcher cards (from the SwitcherStyle preview pack).
+// 1.6 found the real cards on iOS 27 (SBReusableSnapshotItemContainer, SBAppSwitcherPageView) and set
+// radius/rim on their layers, but NOTHING changed on screen: the snapshot picture covers the container.
+// 1.7 draws the look itself: a UIView "ring" laid over each card (corner radius, accent rim, surface
+// tint), kept on top by the 1 s ticker. Close All: 1.6 killed=0 - now it probes which kill selectors
+// exist and logs their errors.
 
 const SS_STYLES = {
   atelier:  { radius: 22, surface: "FAF8F3", accent: "6A7152", bg: "E7E2D8", rim: 1.5, shadow: 0.30 },
@@ -76,7 +77,8 @@ function ssInfo(v) {
   return {
     cls: cm ? cm[1] : "?",
     x: fm ? parseFloat(fm[1]) : 0, y: fm ? parseFloat(fm[2]) : 0,
-    w: fm ? parseFloat(fm[3]) : -1, h: fm ? parseFloat(fm[4]) : -1
+    w: fm ? parseFloat(fm[3]) : -1, h: fm ? parseFloat(fm[4]) : -1,
+    key: (s.match(/0x[0-9a-f]+/i) || [""])[0] || ("noaddr@" + (cm ? cm[1] : "?") + "@" + (s.match(/frame\s*=\s*\(([-\d.]+)\s+([-\d.]+);\s*([-\d.]+)\s+([-\d.]+)/) || []).slice(1).join(","))
   };
 }
 
@@ -87,6 +89,7 @@ function ssClipDeep(root, radius, depth) {
   try { subs = root.subviews() || []; } catch (e) { return 0; }
   let n = 0;
   for (const s of subs) {
+    if (ssIsRing(s)) continue;
     let l = null; try { l = s.layer(); } catch (e) { l = null; }
     if (l) {
       let cr = 0; try { cr = Number(l.cornerRadius()); } catch (e) { cr = 0; }
@@ -100,11 +103,57 @@ function ssClipDeep(root, radius, depth) {
   return n;
 }
 
+// ---------- the visible look: a ring view laid over each card ----------
+const ssRings = [];   // { ring, card, key }
+function ssIsRing(v) {
+  try { for (const r of ssRings) if (r.ring && v && v.isEqual_(r.ring)) return true; } catch (e) {}
+  return false;
+}
+function ssRingDrop(k) {
+  for (let i = ssRings.length - 1; i >= 0; i--) if (ssRings[i].key === k) ssRings.splice(i, 1);
+}
+function ssRingMake(card, info, st, radius, rim, tint, accent, surface) {
+  if (!card || info.w < 60 || info.h < 60) return 0;
+  let rec = null;
+  for (const r of ssRings) if (r.key === info.key) { rec = r; break; }
+  const fill = surface ? ssColor(st.surface, tint ? 0.34 : 0) : null;
+  if (!rec) {
+    const V = cls("UIView");
+    if (!V) return 0;
+    let v = null;
+    try { v = V.alloc().initWithFrame_([0, 0, info.w, info.h]); } catch (e) { v = null; }
+    if (!v) return 0;
+    try { v.setUserInteractionEnabled_(false); } catch (e) {}
+    try { v.setClipsToBounds_(true); } catch (e) {}
+    const l = v.layer();
+    try { l.setCornerRadius_(radius); l.setCornerCurve_("continuous"); l.setMasksToBounds_(true); } catch (e) {}
+    if (rim && accent) { try { l.setBorderColor_(accent); l.setBorderWidth_(st.rim); } catch (e) {} }
+    if (fill) { try { l.setBackgroundColor_(fill); } catch (e) {} }
+    rec = { ring: v, key: info.key, cls: info.cls };
+    ssRings.push(rec);
+    if (ssRings.length > 24) ssRings.shift();
+    log("SwitcherStyle: ring made " + info.cls + " w=" + info.w + " h=" + info.h + " r=" + radius + " ringClass=" + (String(v).match(/^<([A-Za-z0-9_]+)/) || ["", "?"])[1]);
+  }
+  const ring = rec.ring;
+  try { ring.setFrame_([0, 0, info.w, info.h]); } catch (e) {}
+  const l2 = ring.layer();
+  try { l2.setCornerRadius_(radius); } catch (e) {}
+  try { l2.setBorderWidth_(rim ? st.rim : 0); } catch (e) {}
+  if (accent) { try { l2.setBorderColor_(accent); } catch (e) {} }
+  try { l2.setBackgroundColor_(ssColor(st.surface, tint ? 0.34 : 0)); } catch (e) {}
+  let sup = null; try { sup = ring.superview(); } catch (e) { sup = null; }
+  if (!sup) {
+    try { card.addSubview_(ring); } catch (e) { log("SwitcherStyle: ring add err " + e); }
+    try { card.bringSubviewToFront_(ring); } catch (e) {}
+  }
+  return 1;
+}
 
 // ---------- Close All button ----------
 let ssBtn = null;
 let ssBtnTried = false;
 let ssBtnCount = 0;
+let ssKillLogged = false;
 
 function ssCloseAllOn() {
   try { const v = pref("closeAllOn"); return v === undefined || v === null ? true : !!v; } catch (e) { return true; }
@@ -115,8 +164,16 @@ function ssHas(obj, sel) {
   try { return !!obj.instancesRespondToSelector_(sel); } catch (e) {}
   return false;
 }
+function ssSelList(obj, sels) {
+  const out = [];
+  for (const s of sels) if (ssHas(obj, s)) out.push(s);
+  return out.join(",") || "none";
+}
+
+const SS_APP_EXIT = ["kill", "killWithReason:", "_kill", "terminateWithReason:", "terminate:", "quit", "forceTerminate"];
 
 function ssKillApps() {
+  const probe = [];
   let ac = null;
   try { ac = cls("SBApplicationController"); } catch (e) { ac = null; }
   if (!ac) { log("SwitcherStyle: closeAll no SBApplicationController"); return; }
@@ -125,26 +182,43 @@ function ssKillApps() {
     try { if (!s && ssHas(ac, sel)) s = ac.call(sel); } catch (e) {}
   }
   if (!s) { log("SwitcherStyle: closeAll no appController instance"); return; }
-  log("SwitcherStyle: closeAll methods killAllApps=" + ssHas(s, "killAllApps") + " allApplications=" + ssHas(s, "allApplications") + " applications=" + ssHas(s, "applications"));
+  probe.push("ctl=" + ssSelList(s, ["killAllApps", "terminateAllApplications", "terminateApplicationForReason:", "allApplications", "applications"]));
+  for (const cn of ["SBMainWorkspace", "SBWorkspace", "SpringBoard", "SBUIController"]) {
+    let k = null; try { k = cls(cn); } catch (e) { k = null; }
+    if (!k) { probe.push(cn + "=noclass"); continue; }
+    let inst = null;
+    try { inst = k.call("sharedInstance"); } catch (e) { inst = null; }
+    probe.push(cn + "." + ssSelList(inst || k, ["terminateAllApps", "terminateAllApplications", "killAllApps", "_killAllApps", "killAllApplications"]));
+  }
   let apps = [];
   for (const sel of ["allApplications", "applications"]) {
     try { if (!apps.length && ssHas(s, sel)) { const a = s.call(sel); if (a && a.length) apps = a; } } catch (e) {}
   }
-  let killed = 0, tried = 0;
+  let killed = 0, tried = 0, skipped = 0;
+  let firstErr = "";
+  let firstBid = "";
+  let firstKillSels = "";
   for (const a of apps) {
     if (!a) continue;
-    let running = true;
-    try { if (ssHas(a, "isRunning")) running = !!a.call("isRunning"); } catch (e) {}
-    if (!running) continue;
+    let bid = "";
+    try { bid = String(a.call("bundleIdentifier") || ""); } catch (e) { bid = ""; }
+    if (!firstBid) firstBid = bid;
+    if (bid.indexOf("com.apple.") === 0) { skipped++; continue; }
     tried++;
-    try { a.call("kill"); killed++; continue; } catch (e) {}
-    try { a.call("terminateWithReason:", "user"); killed++; continue; } catch (e) {}
-    try { a.call("_kill"); killed++; continue; } catch (e) {}
+    if (!firstKillSels) firstKillSels = bid + " " + ssSelList(a, SS_APP_EXIT);
+    let ok = false;
+    for (const sel of SS_APP_EXIT) {
+      if (ok) break;
+      try {
+        if (!ssHas(a, sel)) continue;
+        if (sel.indexOf(":") > 0) a.call(sel, 5); else a.call(sel);
+        ok = true; killed++;
+      } catch (e) { if (!firstErr) firstErr = sel + " -> " + e; }
+    }
   }
-  if (!killed) {
-    try { if (ssHas(s, "killAllApps")) { s.call("killAllApps"); killed = -1; } } catch (e) { log("SwitcherStyle: closeAll killAllApps err " + e); }
-  }
-  log("SwitcherStyle: closeAll apps=" + apps.length + " running=" + tried + " killed=" + killed);
+  log("SwitcherStyle: closeAll probe " + probe.join(" | "));
+  log("SwitcherStyle: closeAll appSels " + firstKillSels);
+  log("SwitcherStyle: closeAll sample bid=" + firstBid + " apps=" + apps.length + " running=" + tried + " skippedApple=" + skipped + " killed=" + killed + (firstErr ? " firstErr=" + firstErr : ""));
   // close the switcher itself
   try {
     const mc = cls("SBMainSwitcherViewController");
@@ -207,14 +281,14 @@ function ssRefresh() {
     const shadow = ssFlag("shadow", st.shadow > 0) && st.shadow > 0;
     const rim = ssFlag("rim", st.rim > 0);
     const tint = ssFlag("tintOn", true);
-    const accent = ssColor(st.accent, 0.85);
+    const accent = ssColor(st.accent, 0.9);
     const surface = ssColor(st.surface, 1);
     const cards = ssCards();
     if (!cards.length) return;
-    let done = 0;
+    let done = 0, rings = 0;
     for (const c of cards) {
       const info = ssInfo(c);
-      try { log("SwitcherStyle: v1.6 card " + info.cls + " x=" + info.x + " y=" + info.y + " w=" + info.w + " h=" + info.h); } catch (e) {}
+      try { log("SwitcherStyle: v1.7 card " + info.cls + " x=" + info.x + " y=" + info.y + " w=" + info.w + " h=" + info.h); } catch (e) {}
       const big = info.w >= 200 || info.h >= 200;
       if (!on || !big) continue;
       let layer = null; try { layer = c.layer(); } catch (e) { layer = null; }
@@ -233,10 +307,11 @@ function ssRefresh() {
         if (shadow) { layer.setShadowColor_(ssColor("000000", 1)); layer.setShadowOpacity_(st.shadow); layer.setShadowRadius_(18); }
         else layer.setShadowOpacity_(0);
       } catch (e) {}
+      try { rings += ssRingMake(c, info, st, radius, rim, tint, accent, surface); } catch (e) { log("SwitcherStyle: ring err " + e); }
       done++;
       try { log("SwitcherStyle: styled " + info.cls + " r=" + radius + " clipped=" + clipped + " rim=" + (rim ? st.rim : 0) + " style=" + styleId); } catch (e) {}
     }
-    if (done !== ssMatched) { ssMatched = done; log("SwitcherStyle: cards=" + done + " of " + cards.length + " r=" + radius + " style=" + styleId + " rim=" + (rim ? st.rim : 0) + " shadow=" + (shadow ? st.shadow : 0) + " tint=" + tint); }
+    if (done !== ssMatched) { ssMatched = done; log("SwitcherStyle: cards=" + done + " of " + cards.length + " r=" + radius + " style=" + styleId + " rim=" + (rim ? st.rim : 0) + " shadow=" + (shadow ? st.shadow : 0) + " rings=" + rings); }
     // Close All button under the cards (root = top-most superview of a big card)
     try {
       let rootView = null;
@@ -265,7 +340,7 @@ try {
       try { if (typeof after === "function") after(0.1, ssRefresh); else ssRefresh(); } catch (e) {}
       return r;
     });
-    log("SwitcherStyle: v1.6 hooked SBFluidSwitcherViewController viewDidAppear:");
+    log("SwitcherStyle: v1.7 hooked SBFluidSwitcherViewController viewDidAppear:");
   } else { log("SwitcherStyle: no class SBFluidSwitcherViewController"); }
 } catch (e) { log("SwitcherStyle: hook", e); }
 
@@ -280,7 +355,7 @@ try {
     } catch (e) { log("SwitcherStyle: closeAll tap err " + e); }
     return orig(action, target, ev);
   });
-  log("SwitcherStyle: v1.6 closeAll hook=" + okTap);
+  log("SwitcherStyle: v1.7 closeAll hook=" + okTap);
 } catch (e) { log("SwitcherStyle: closeAll hook err " + e); }
 
 try {
@@ -290,4 +365,4 @@ try {
 } catch (e) { log("SwitcherStyle: timers", e); }
 
 ssRefresh();
-log("SwitcherStyle: on v1.6 style=" + ssStyle().id + " enabled=" + ssOn() + " cards=" + ssCards().length);
+log("SwitcherStyle: on v1.7 style=" + ssStyle().id + " enabled=" + ssOn() + " cards=" + ssCards().length);
