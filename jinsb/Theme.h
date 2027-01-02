@@ -31,7 +31,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)roundContinuous:(UIView *)view radius:(CGFloat)radius;
 + (void)softShadow:(UIView *)view;
 + (void)animateAppearanceOfCell:(UITableViewCell *)cell at:(NSIndexPath *)ip inTable:(UITableView *)table;     // first time a row shows
-+ (void)showSuccessIn:(UIView *)view;                        // a checkmark that draws itself, then fades
++ (void)showSuccessIn:(nullable UIView *)view;                        // a checkmark that draws itself, then fades
 + (void)tapHaptic;
 + (void)successHaptic;
 @end

@@ -117,7 +117,7 @@ static const void *kSeenRows = &kSeenRows;
 }
 + (void)tapHaptic { UIImpactFeedbackGenerator *g = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium]; [g impactOccurred]; }
 + (void)successHaptic { UINotificationFeedbackGenerator *g = [UINotificationFeedbackGenerator new]; [g notificationOccurred:UINotificationFeedbackTypeSuccess]; }
-+ (void)showSuccessIn:(UIView *)view {
++ (void)showSuccessIn:(nullable UIView *)view {
     if (!view) return; [self successHaptic];
     CGFloat side = 124; UIVisualEffectView *card = [self glassCardWithCornerRadius:32];
     card.frame = CGRectMake((view.bounds.size.width - side) / 2, (view.bounds.size.height - side) / 2, side, side);
