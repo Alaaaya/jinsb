@@ -6,6 +6,7 @@
 #import <mach-o/getsect.h>
 #import <sys/sysctl.h>
 #import <mach/mach.h>
+#import "krw_vmstats27.h"
 #import <mach/mach_time.h>
 
 @interface KRWContext (ExtBulk)
