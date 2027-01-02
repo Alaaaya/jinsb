@@ -71,11 +71,15 @@ NSArray<NSString *> *rl_tweak_names(void);               // the tweaks compiled 
 int      rl_device_is_duo(void);                         // the two-display iPhone
 BOOL     rl_device_fits(NSString *only);                 // nil, "duo" or "bar"
 BOOL     rl_tweak_fits(NSString *name);                  // a compiled tweak that is for this device
+void     rl_tweak_switched(NSString *name, BOOL on);     // the switch of a compiled tweak: one that lives in SpringBoard follows at once (on the tweak queue)
 BOOL     rl_tweak_on(NSString *name);                    // its constructors run at the next start of the bridge
 void     rl_tweak_set(NSString *name, BOOL on);
 
 // ---- life cycle ----
 int  rl_start(void);                         // after inject_bootstrap() / inject_local(): exception thread, hooks, tweaks
+void rl_engine_reset(void);                  // tears down an AppEngine slot so it can be reused for another app
+void rl_hooks_reset(void);                   // Hook.m: joins dead-man thread and frees gate/hook state
+void rl_tweakrt_reset(void);                 // TweakRT.m: clears cached remote ivar/method/gone tables
 extern int g_rl_ready;
 void rl_log(NSString *format, ...);
 
@@ -85,6 +89,8 @@ int  rl_parked_call(uint64_t signed_fn, const void *frame, uint32_t framelen, vo
 typedef void (*rl_generic_hook)(void *ctx, const char *types, int token, uint8_t *frame, uint8_t *ret);
 int  rl_hook_generic(Class cls, SEL sel, rl_generic_hook fn, void *ctx);      // Hook.m; -1 = not hooked
 void rl_hook_orig(int token, uint8_t *frame, uint8_t *ret);                    // the original of such a hook, with the registers of `frame`
+int  rl_hook_filter(Class cls, SEL sel, int arg, const char *predicate_format);   // Hook.m: an array argument is filtered before the original runs, on any thread; token, -1 = not hooked
+void rl_filter_set(int token, int on);
 int  rl_hooks_available(void);               // 1: hooks, tweak classes and blocks can be used (set up on first use)
 void rl_hooks_install_pending(void);
 void rl_hooks_remove_all(void);              // SpringBoard back to stock: hooks out, tweak windows hidden
@@ -105,13 +111,18 @@ int  rl_block_unuse(uint64_t remote);        // 1 if remote is such a block (the
 id   rl_block_local(uint64_t remote);        // the local block behind an exported one, else nil
 id   rl_block_import(uint64_t remote_block, int owned);   // a local block that calls a block of the target
 void rl_deadman_message(uint64_t target, const char *selector, uint64_t arg);   // sent by SpringBoard itself when this app is gone
+int  rl_gone_message(uint32_t pause_us, uint64_t target, const char *selector, uint64_t arg0, uint64_t arg1);   // the same, but never while this app still runs; 0 = planted
+void rl_gone_clear(void);                    // takes those messages back
 
 // ---- helpers for the app ----
 extern int g_rl_keepalive;                 // 1 while SpringBoard holds that assertion
 int  rl_keepalive(void);                     // SpringBoard keeps this app running in the background; 0 = assertion held
+id   rl_protect(int pid, int band);          // SpringBoard keeps iOS from ending that process when memory runs short, for as long as the result lives
+int  rl_app_icon(NSString *bundle, NSString *path);     // SpringBoard writes the icon of an app as PNG; 0 = written (not in app engines)
 int  rl_screenshot(NSString *path);          // SpringBoard writes a PNG of the screen to that path; 0 = written
 int  rl_screenshot_display(NSString *display_name, int width, int height, NSString *path);   // one display (by CADisplay name), size in pixels
 int  rl_screenshot_screen(int index, NSString *path);   // [UIScreen screens][index] (a second built-in display, ...)
+extern __thread const char *rl_refused;           // why the last call was left out (set by the bridge, cleared by who asks)
 uint64_t rl_find_view(const char *class_name);   // the first view of that class in SpringBoard's windows (0 = none)
 NSArray *rl_find_views(const char *class_name); // all of them (at most 64), as proxies
 void rl_dump_views(const char *class_name);  // logs every view of that class in SpringBoard's windows

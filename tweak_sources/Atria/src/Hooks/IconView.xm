@@ -27,29 +27,11 @@
 @end
 
 // Which of the optional groups below are installed (see ARIIconViewOptionalHooks)
-static BOOL ariScaleHooked = NO, ariShadowHooked = NO, ariBadgeHooked = NO, ariDotsHooked = NO;
+static BOOL ariScaleHooked = NO, ariShadowHooked = NO, ariBadgeHooked = NO, ariDotsHooked = NO, ariLabelsHooked = NO, ariMovesHooked = NO;
 
 %hook SBIconView
 // I hope this doesn't cause issues
 %property (nonatomic, strong) SBIconListView *_atriaLastIconListView;
-
-- (void)setAllowsLabelArea:(BOOL)allows {
-	ARITweakManager *manager = [ARITweakManager sharedInstance];
-	if([manager isShyLabelsInstalled]) {
-		%orig(allows);
-		return;
-	}
-
-	NSString *location = self.location;
-	if(IsLocationRoot(location)) {
-    	if([manager boolValueForKey:@"hideLabels"]) allows = NO;
-	} else if(IsLocationAppLibrary(location) || IsLocationAppLibraryPod(location)) {
-		if([manager boolValueForKey:@"hideLabelsAppLibrary"]) allows = NO;
-	} else if(IsLocationFolder(location)) {
-		if([manager boolValueForKey:@"hideLabelsFolders"]) allows = NO;
-	}
-	%orig(allows);
-}
 
 %new
 - (void)_atriaUpdateIconContentScale {
@@ -83,47 +65,10 @@ static BOOL ariScaleHooked = NO, ariShadowHooked = NO, ariBadgeHooked = NO, ariD
 	// also respect our scaling (since sublayerTransform is set for our icon layer)
 	if(old.m11 == customScale && old.m22 == customScale) return;
 
-	void (^resize)() = ^void() {
-		self.layer.sublayerTransform = CATransform3DMakeScale(
-			customScale,
-			customScale,
-			1);
-	};
-
-	// Animate if in edit mode
-	if([ARIEditManager sharedInstance].isEditing) {
-		// Stupid Core Animation
-		[CATransaction begin];
-		[CATransaction setAnimationDuration:0.2f];
-		// Setup animation to and from
-		CATransform3D from = self.layer.sublayerTransform;
-		CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath:@"sublayerTransform"];
-		animation.fromValue = [NSValue value:&from withObjCType:@encode(CATransform3D)];
-		resize();
-		CATransform3D to = self.layer.sublayerTransform;
-		animation.toValue = [NSValue value:&to withObjCType:@encode(CATransform3D)];
-		// Add completion handler (must be done before adding animation to layer)
-		[CATransaction setCompletionBlock:^{ [self _atriaGenerateDropShadow:self.bounds]; }];
-		// Add animation to layer and commit
-		[self.layer addAnimation:animation forKey:animation.keyPath];
-		[CATransaction commit];
-	} else {
-		// Resize and update drop shadow immediately
-		resize();
-		[self _atriaGenerateDropShadow:self.bounds];
-	}
-}
-
-- (void)didMoveToSuperview {
-	%orig;
-	UIView *superview = self.superview;
-	if(superview && [superview isKindOfClass:objc_getClass("SBIconListView")]) {
-		if(ariScaleHooked) self._atriaLastIconListView = (SBIconListView *)superview;
-		// Update allowsLabelArea
-		[self setAllowsLabelArea:self.allowsLabelArea];
-	}
-	if(ariShadowHooked) [self _atriaSetupDropShadow:[[[objc_getClass("SBIconController") sharedInstance] iconManager] isEditing]];
-	if(ariScaleHooked) [self _updateIconImageViewAnimated:YES];
+	// jinsb: no animation per icon while editing. It took a dozen calls and a completion block for every icon at every
+	// step of the slider, more than SpringBoard could give back in time.
+	self.layer.sublayerTransform = CATransform3DMakeScale(customScale, customScale, 1);
+	[self _atriaGenerateDropShadow:self.bounds];
 }
 
 %new
@@ -320,6 +265,48 @@ static BOOL ARIHandleShortcutItem(SBSApplicationShortcutItem *item) {
 %end
 %end
 
+// The next two run for every icon of a page that comes into view: only installed when something needs them
+%group IconLabels
+%hook SBIconView
+
+- (void)setAllowsLabelArea:(BOOL)allows {
+	ARITweakManager *manager = [ARITweakManager sharedInstance];
+	if([manager isShyLabelsInstalled]) {
+		%orig(allows);
+		return;
+	}
+
+	NSString *location = self.location;
+	if(IsLocationRoot(location)) {
+    	if([manager boolValueForKey:@"hideLabels"]) allows = NO;
+	} else if(IsLocationAppLibrary(location) || IsLocationAppLibraryPod(location)) {
+		if([manager boolValueForKey:@"hideLabelsAppLibrary"]) allows = NO;
+	} else if(IsLocationFolder(location)) {
+		if([manager boolValueForKey:@"hideLabelsFolders"]) allows = NO;
+	}
+	%orig(allows);
+}
+
+%end
+%end
+
+%group IconMoves
+%hook SBIconView
+
+- (void)didMoveToSuperview {
+	%orig;
+	UIView *superview = self.superview;
+	if(superview && [superview isKindOfClass:objc_getClass("SBIconListView")]) {
+		if(ariScaleHooked) self._atriaLastIconListView = (SBIconListView *)superview;
+		if(ariLabelsHooked) [self setAllowsLabelArea:self.allowsLabelArea];
+	}
+	if(ariShadowHooked) [self _atriaSetupDropShadow:[[[objc_getClass("SBIconController") sharedInstance] iconManager] isEditing]];
+	if(ariScaleHooked) [self _updateIconImageViewAnimated:YES];
+}
+
+%end
+%end
+
 // Drop shadow under icons
 %group DropShadow
 %hook SBIconView
@@ -374,6 +361,8 @@ extern "C" void ARIIconViewOptionalHooks(void) {
 	BOOL all = [ARITweakManager installsEveryHook];
 	if(!ariScaleHooked && (all || [manager wantsIconScale])) { ariScaleHooked = YES; %init(IconScale); }
 	if(!ariShadowHooked && (all || [manager boolValueForKey:@"dropShadow"])) { ariShadowHooked = YES; %init(DropShadow); }
+	if(!ariLabelsHooked && (all || ![ARITweakManager usesNativeLabels])) { ariLabelsHooked = YES; %init(IconLabels); }
+	if(!ariMovesHooked && (ariScaleHooked || ariShadowHooked || ariLabelsHooked)) { ariMovesHooked = YES; %init(IconMoves); }
 	if(!ariBadgeHooked && (all || [manager boolValueForKey:@"hideBadges"])) { ariBadgeHooked = YES; %init(HideBadges); }
 	if(!ariDotsHooked && (all || [manager boolValueForKey:@"hidePageDots"])) { ariDotsHooked = YES; %init(HidePageDots); }
 }

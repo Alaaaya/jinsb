@@ -9,6 +9,8 @@
 #import <mach/mach_time.h>
 
 @interface KRWContext (ExtBulk)
+- (NSURL *)kernelcacheCacheURLForMachine:(NSString *)machine build:(NSString *)build;
+- (BOOL)downloadKernelcacheToURL:(NSURL *)url machine:(NSString *)machine build:(NSString *)build;
 - (void)releaseObservedLoadResult:(nullable KRWModelLoadResult *)result;
 @end
 
@@ -130,12 +132,12 @@ NSData *KRWExtEmbeddedTemplate(NSString *name) {
 }
 
 // 24A94232 (iPhone Duo, 27.1) has no firmware listed anywhere; its kernel is
-// the one in 24A94425. 24A427 is the 27.0 build preinstalled on the iPhone 19
-// line; only 24A437 was published for those devices. The KASLR step still
+// the one in 24A94425. 24A427 and 24A8428 are the 27.0 builds preinstalled on
+// the iPhone 19 line; only 24A437 was published for those devices. The KASLR step still
 // refuses a kernelcache whose version string is not the running kernel's.
 NSString *KRWExtKernelBuild(NSString *build) {
     if ([build isEqualToString:@"24A94232"]) build = @"24A94425";
-    if ([build isEqualToString:@"24A427"]) build = @"24A437";
+    if ([@[@"24A427", @"24A8428"] containsObject:build]) build = @"24A437";
     // An earlier engine version kept the same image under a lower-case
     // machine name: use it instead of downloading it again.
     char machineText[64] = {0};
@@ -167,6 +169,7 @@ static NSString *SysctlText(const char *name) {
     return @(text);
 }
 
+krw_log_block_t gKRWExtLogger;
 // The exact-build kernelcache the engine used: bundled, else its cache file.
 static NSString *KernelcachePath(NSString *machine, NSString *build) {
     for (NSString *name in @[
@@ -200,9 +203,18 @@ BOOL krw_process_layout(KRWProcessLayout *layout) {
             NSURL *caches = [NSFileManager.defaultManager
                 URLsForDirectory:NSCachesDirectory
                        inDomains:NSUserDomainMask].firstObject;
-            NSURL *cacheURL = [caches
+            // In Documents, next to the slide cache: iOS empties Library/Caches whenever it likes (#93).
+            NSURL *documents = [NSFileManager.defaultManager
+                URLsForDirectory:NSDocumentDirectory
+                       inDomains:NSUserDomainMask].firstObject;
+            NSURL *cacheURL = [documents
                 URLByAppendingPathComponent:@"krw-process-layout.plist"];
             NSDictionary *cached = [NSDictionary dictionaryWithContentsOfURL:cacheURL];
+            if (![cached[@"key"] isEqual:key]) {       // where earlier versions kept it
+                cached = [NSDictionary dictionaryWithContentsOfURL:[caches
+                    URLByAppendingPathComponent:@"krw-process-layout.plist"]];
+                if ([cached[@"key"] isEqual:key]) [cached writeToURL:cacheURL atomically:YES];
+            }
             NSData *blob = cached[@"result"];
             if ([cached[@"key"] isEqual:key] &&
                 [blob isKindOfClass:NSData.class] &&
@@ -210,8 +222,16 @@ BOOL krw_process_layout(KRWProcessLayout *layout) {
                 memcpy(&result, blob.bytes, sizeof result);
             } else {
                 NSString *path = KernelcachePath(machine, build);
+                if (!path) {       // the slide cache lets the engine start without it, so it is fetched here
+                    KRWContext *context = KRWAPIContext() ?:       // (before krw_init there is none)
+                        [[KRWContext alloc] initWithLogger:gKRWExtLogger];
+                    [context downloadKernelcacheToURL:[context
+                        kernelcacheCacheURLForMachine:machine build:build]
+                        machine:machine build:build];
+                    path = KernelcachePath(machine, build);
+                }
                 if (!path) {
-                    gExtError = @"KPF: the exact-build kernelcache is not on disk";
+                    gExtError = @"KPF: the kernelcache is not on disk and could not be downloaded, check the internet connection";
                     return NO;
                 }
                 char reason[256] = "";

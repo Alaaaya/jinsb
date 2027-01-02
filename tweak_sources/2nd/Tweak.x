@@ -54,7 +54,7 @@ static NSAttributedString *buildTimeString(void) {
 
 static void refreshTrackedViews(void) {
     NSAttributedString *str = buildTimeString();
-    for (STUIStatusBarStringView *view in trackedTimeViews) {
+    for (STUIStatusBarStringView *view in [trackedTimeViews allObjects]) {     // a copy: a hook can add a clock meanwhile
         if (view.window || view.superview) {
             view.numberOfLines = 2;                       // keep 2-line layout so the date isn't clipped
             view.textAlignment = NSTextAlignmentCenter;
@@ -101,11 +101,11 @@ static void applyTimeString(STUIStatusBarStringView *view) {
 }
 
 // The short time as the status bar writes it: "17:48", "5:48 PM" and, by region, "17.48" (Italy, Finland,
-// Indonesia, ...). Nothing else may be in the text, so that a speed ("1.25 MB/s") is not taken for a clock.
+// Indonesia, ...), with seconds when another tool added them ("7.40.55 PM"). Nothing else may be in the text, so that a speed ("1.25 MB/s") is not taken for a clock.
 static BOOL isClock(NSString *text) {
-    if (text.length < 4 || text.length > 16) return NO;
+    if (text.length < 4 || text.length > 20) return NO;
     static NSRegularExpression *re; static dispatch_once_t once;
-    dispatch_once(&once, ^{ re = [NSRegularExpression regularExpressionWithPattern:@"^[\\p{L}.\\p{Z}]{0,8}\\d{1,2}[:.]\\d{2}[\\p{L}.\\p{Z}]{0,8}$" options:0 error:nil]; });
+    dispatch_once(&once, ^{ re = [NSRegularExpression regularExpressionWithPattern:@"^[\\p{L}.\\p{Z}]{0,8}\\d{1,2}[:.]\\d{2}([:.]\\d{2})?[\\p{L}.\\p{Z}]{0,8}$" options:0 error:nil]; });
     return [re numberOfMatchesInString:text options:0 range:NSMakeRange(0, text.length)] > 0;
 }
 
@@ -114,7 +114,10 @@ static BOOL isClock(NSString *text) {
 %hook STUIStatusBarStringView
 
 - (void)applyStyleAttributes:(id)arg1 {
-    if (![trackedTimeViews containsObject:self] && !isClock(self.text)) {
+    // Two lines are our own string: the style would give time and date the status bar's large font. (The list of
+    // tracked views alone does not tell: it is weak, and in jinsb the object standing for a view can go away before the view.)
+    NSString *text = self.text;
+    if (![trackedTimeViews containsObject:self] && !isClock(text) && !(text && [text rangeOfString:@"\n"].location != NSNotFound)) {
         %orig;
     }
 }
