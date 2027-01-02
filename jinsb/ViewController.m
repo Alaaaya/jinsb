@@ -8,6 +8,7 @@
 #import "Resident.h"
 #import "Prefs.h"
 #import "Sources.h"
+#import "Theme.h"
 
 #import "Kernel.h"
 extern int inject_bootstrap(void);  // Inject.m
@@ -110,30 +111,62 @@ static void log_device(void) {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil]; cell.textLabel.numberOfLines = 0;
     NSString *key = @[@[kInjectOnLaunch, kReturnHome], @[kKeepRunning, kKeepAfterRestart, kKeepApps], @[kResident]][ip.section][ip.row];
     cell.textLabel.text = @[@[T(@"Inject on launch"), T(@"Return to Home Screen")], @[T(@"Keep the tweaks running"), T(@"Also after a restart of the iPhone"), T(@"Apps with tweaks cannot be swiped away")], @[T(@"Stay without jinsb")]][ip.section][ip.row];
+    NSArray *symbols = @[@[@"bolt.fill", @"house.fill"], @[@"infinity", @"arrow.clockwise", @"lock.fill"], @[@"moon.stars.fill"]];
+    NSArray *colors = @[@[JTheme.orange, JTheme.cyan], @[JTheme.violet, JTheme.pink, [JTheme colorForName:@"apps"]], @[[JTheme colorForName:@"resident"]]];
+    cell.imageView.image = [JTheme tileWithSymbol:symbols[ip.section][ip.row] color:colors[ip.section][ip.row] side:30]; cell.textLabel.font = [JTheme rounded:17 weight:UIFontWeightMedium style:UIFontTextStyleBody]; cell.textLabel.adjustsFontForContentSizeCategory = YES;
     cell.selectionStyle = UITableViewCellSelectionStyleNone; UISwitch *sw = [UISwitch new]; sw.on = ip.section == 2 ? rl_resident_wanted() : pref_on(key); sw.accessibilityLabel = cell.textLabel.text;
     [sw addAction:[UIAction actionWithHandler:^(UIAction *a) { BOOL on = ((UISwitch *)a.sender).on; if (ip.section != 1) { set_pref(key, on); return; }
         keep_set(key, on); if (!ip.row) [tv reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:1 inSection:1]] withRowAnimation:UITableViewRowAnimationNone]; }] forControlEvents:UIControlEventValueChanged]; cell.accessoryView = sw;
     if ([key isEqualToString:kKeepAfterRestart]) sw.enabled = keep_is_on(kKeepRunning);      // (it adds to the first one)
     return cell;
 }
+- (void)tableView:(UITableView *)tv willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)ip { [JTheme animateAppearanceOfCell:cell at:ip inTable:tv]; }
 @end
 
-@implementation MainViewController { UITextView *_tv; BOOL _busy; NSString *_crashed, *_crashCall; BOOL _ended; void (^_done)(void); }
+// ---------------- look of the Log tab (presentation only) ----------------
+static NSString *device_model(void) { char model[32] = {0}; size_t n = sizeof model - 1; sysctlbyname("hw.machine", model, &n, NULL, 0); return [NSString stringWithUTF8String:model] ?: @"iPhone"; }
+static UIColor *log_rgb(uint32_t v) { return [UIColor colorWithRed:((v >> 16) & 0xff) / 255.0 green:((v >> 8) & 0xff) / 255.0 blue:(v & 0xff) / 255.0 alpha:1]; }
+static UIColor *log_line_color(NSString *line) {        // nil: the plain colour
+    static NSArray<NSArray *> *prefixes; static UIColor *bad, *good; static dispatch_once_t once;
+    dispatch_once(&once, ^{ bad = log_rgb(0xFF6B81); good = log_rgb(0xB6FF3B);
+        prefixes = @[@[@"[TIME]", log_rgb(0x6B7280)], @[@"[INJ]", log_rgb(0xC4B5FD)], @[@"[HOOK]", log_rgb(0x67E8F9)], @[@"[K]", log_rgb(0xFDBA74)], @[@"[JS", log_rgb(0xF9A8D4)],
+                     @[@"[INFO]", log_rgb(0x93C5FD)], @[@"[SOURCES]", log_rgb(0x5EEAD4)], @[@"[CLEAN]", log_rgb(0x5EEAD4)], @[@"[WATCH]", log_rgb(0x9CA3AF)], @[@"[APP", log_rgb(0xFCD34D)]]; });
+    if ([line hasPrefix:@"==="]) return good;
+    if ([line rangeOfString:@"fail" options:NSCaseInsensitiveSearch].location != NSNotFound || [line rangeOfString:@"error" options:NSCaseInsensitiveSearch].location != NSNotFound
+        || [line rangeOfString:@"crash" options:NSCaseInsensitiveSearch].location != NSNotFound || [line rangeOfString:@"exception" options:NSCaseInsensitiveSearch].location != NSNotFound) return bad;
+    if ([line containsString:@"RESULT:"] || [line containsString:@"ready"]) return good;
+    for (NSArray *p in prefixes) if ([line hasPrefix:p[0]]) return p[1];
+    return nil;
+}
+static NSAttributedString *log_colored(NSString *text, NSUInteger *lines) {
+    static UIFont *mono, *bold; static UIColor *plain; static dispatch_once_t once;
+    dispatch_once(&once, ^{ mono = [UIFont monospacedSystemFontOfSize:10.5 weight:UIFontWeightRegular]; bold = [UIFont monospacedSystemFontOfSize:10.5 weight:UIFontWeightBold]; plain = log_rgb(0xE5E7EB); });
+    NSMutableParagraphStyle *para = [NSMutableParagraphStyle new]; para.lineSpacing = 1.5; para.lineBreakMode = NSLineBreakByCharWrapping;
+    NSMutableAttributedString *out = [[NSMutableAttributedString alloc] initWithString:text attributes:@{ NSFontAttributeName: mono, NSForegroundColorAttributeName: plain, NSParagraphStyleAttributeName: para }];
+    __block NSUInteger count = 0;
+    [text enumerateSubstringsInRange:NSMakeRange(0, text.length) options:NSStringEnumerationByLines usingBlock:^(NSString *line, NSRange r, NSRange enclosing, BOOL *stop) {
+        count++; UIColor *c = log_line_color(line); if (c) [out addAttribute:NSForegroundColorAttributeName value:c range:r];
+        if ([line hasPrefix:@"==="] || [line containsString:@"RESULT:"]) [out addAttribute:NSFontAttributeName value:bold range:r]; }];
+    if (lines) *lines = count; return out;
+}
+
+@implementation MainViewController { UITextView *_tv; BOOL _busy; NSString *_crashed, *_crashCall; BOOL _ended; void (^_done)(void);
+    // the look: header, status card, hero button, log card
+    JGradientView *_ambient; CAGradientLayer *_fade; UIStackView *_top; UIView *_header, *_status, *_logCard, *_dot; JHeroButton *_hero; UIButton *_respringButton;
+    UIImageView *_stateIcon; UILabel *_stateLabel, *_detailLabel, *_logCount; BOOL _renderPending, _wasReady; NSString *_shownState; }
 + (instancetype)shared { static MainViewController *c; static dispatch_once_t once; dispatch_once(&once, ^{ c = [self new]; }); return c; }
 - (BOOL)busy { return _busy; }
 - (void)injectThen:(void (^)(void))done { void (^before)(void) = _done; _done = ^{ if (before) before(); done(); }; [self inject]; }       // (with one already running: called when that one is through)
 - (void)viewDidLoad {
-    [super viewDidLoad]; self.title = @"jinsb"; self.view.backgroundColor = UIColor.systemBackgroundColor;
-    _tv = [[UITextView alloc] initWithFrame:self.view.bounds]; _tv.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    _tv.editable = NO; _tv.delegate = self; _tv.font = [UIFont monospacedSystemFontOfSize:10 weight:UIFontWeightRegular]; [self.view addSubview:_tv];
-    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gearshape"] style:UIBarButtonItemStylePlain target:self action:@selector(openSettings)];
+    [super viewDidLoad]; self.title = @"jinsb"; [self buildInterface];
+    _tv.editable = NO; _tv.delegate = self;
+    // Inject and Respring are the two big buttons on the page (buildInterface); the rest stays in the bar
+    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gearshape.fill"] style:UIBarButtonItemStylePlain target:self action:@selector(openSettings)];
     self.navigationItem.leftBarButtonItem.accessibilityLabel = T(@"Settings");
     self.navigationItem.rightBarButtonItems = @[
-        [[UIBarButtonItem alloc] initWithTitle:T(@"Inject") style:UIBarButtonItemStyleDone target:self action:@selector(inject)],
-        [[UIBarButtonItem alloc] initWithTitle:T(@"Respring") style:UIBarButtonItemStylePlain target:self action:@selector(respring)],
         [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"square.and.arrow.up"] style:UIBarButtonItemStylePlain target:self action:@selector(shareLog:)],
         [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"trash"] style:UIBarButtonItemStylePlain target:self action:@selector(clean)] ];
-    self.navigationItem.rightBarButtonItems[2].accessibilityLabel = T(@"Share the log"); self.navigationItem.rightBarButtonItems[3].accessibilityLabel = T(@"Clean up");
+    self.navigationItem.rightBarButtonItems[0].accessibilityLabel = T(@"Share the log"); self.navigationItem.rightBarButtonItems[1].accessibilityLabel = T(@"Clean up");
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh) name:AppLogDidChange object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(respring) name:@"jinsb.respring" object:nil];
     // A suspended app cannot answer hooks and SpringBoard's main thread would hang in the next hooked call: without a
@@ -193,7 +226,106 @@ static void log_device(void) {
 - (void)scrollViewDidEndDecelerating:(UIScrollView *)v {        // back at the end: new lines show again
     if (v.contentOffset.y + v.bounds.size.height - v.adjustedContentInset.bottom < v.contentSize.height - 30) return; self.reading = NO; [self refresh]; }
 - (void)viewDidDisappear:(BOOL)animated { [super viewDidDisappear:animated]; self.reading = NO; [self refresh]; }
-- (void)refresh { if (self.reading) return; NSString *t = app_log_text(); if (t.length > 60000) t = [t substringFromIndex:t.length - 60000]; _tv.text = t; [_tv scrollRangeToVisible:NSMakeRange(_tv.text.length, 0)]; }
+- (void)refresh {          // (lines come in bursts during an injection: the log is drawn at most about 8 times a second)
+    [self updateStatus]; if (self.reading || _renderPending) return; _renderPending = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ self->_renderPending = NO; [self render]; });
+}
+- (void)render {
+    if (self.reading) return; NSString *t = app_log_text(); if (t.length > 60000) t = [t substringFromIndex:t.length - 60000];
+    NSUInteger lines = 0; _tv.attributedText = log_colored(t, &lines); [_tv scrollRangeToVisible:NSMakeRange(_tv.text.length, 0)];
+    _logCount.text = [NSString stringWithFormat:T(@"%lu lines"), (unsigned long)lines];
+}
+
+// ---------------- the look ----------------
+- (void)buildInterface {
+    UIView *v = self.view; v.backgroundColor = UIColor.systemGroupedBackgroundColor; UILayoutGuide *safe = v.safeAreaLayoutGuide;
+    self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever; self.navigationItem.titleView = [UIView new];      // the wordmark on the page is the title
+    // a soft glow of the palette behind the header
+    _ambient = [JGradientView new]; _ambient.colors = @[[JTheme.violet colorWithAlphaComponent:0.34], [JTheme.pink colorWithAlphaComponent:0.24], [JTheme.cyan colorWithAlphaComponent:0.22]];
+    _ambient.gradient.startPoint = CGPointMake(0, 0); _ambient.gradient.endPoint = CGPointMake(1, 1); _ambient.translatesAutoresizingMaskIntoConstraints = NO;
+    _fade = [CAGradientLayer layer]; _fade.colors = @[(__bridge id)UIColor.blackColor.CGColor, (__bridge id)UIColor.clearColor.CGColor]; _fade.locations = @[@0.15, @1]; _ambient.layer.mask = _fade; [v addSubview:_ambient];
+    // header: the gradient wordmark and the version
+    JGradientLabel *word = [JGradientLabel new]; word.label.text = @"jinsb"; word.label.font = [JTheme roundedFixed:46 weight:UIFontWeightBlack]; word.colors = @[JTheme.violet, JTheme.pink, JTheme.orange, JTheme.cyan];
+    UILabel *version = [UILabel new]; version.text = [NSString stringWithFormat:T(@"Version %@"), [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?"];
+    version.font = [JTheme rounded:13 weight:UIFontWeightSemibold style:UIFontTextStyleFootnote]; version.textColor = UIColor.secondaryLabelColor; version.adjustsFontForContentSizeCategory = YES;
+    UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[word, version]]; header.axis = UILayoutConstraintAxisVertical; header.alignment = UIStackViewAlignmentLeading; header.spacing = -2; _header = header;
+    // status card in glass
+    UIVisualEffectView *card = [JTheme glassCardWithCornerRadius:24]; _status = card;
+    _stateIcon = [UIImageView new]; _stateIcon.contentMode = UIViewContentModeScaleAspectFit;
+    _stateLabel = [UILabel new]; _stateLabel.font = [JTheme rounded:17 weight:UIFontWeightBold style:UIFontTextStyleHeadline]; _stateLabel.adjustsFontForContentSizeCategory = YES;
+    _detailLabel = [UILabel new]; _detailLabel.font = [JTheme rounded:13 weight:UIFontWeightMedium style:UIFontTextStyleFootnote]; _detailLabel.textColor = UIColor.secondaryLabelColor; _detailLabel.adjustsFontForContentSizeCategory = YES; _detailLabel.numberOfLines = 2;
+    char build[32] = {0}; size_t n = sizeof build - 1; sysctlbyname("kern.osversion", build, &n, NULL, 0);
+    _detailLabel.text = [NSString stringWithFormat:@"%@ · iOS %@ (%s)", device_model(), UIDevice.currentDevice.systemVersion, build];
+    _dot = [UIView new]; _dot.layer.cornerRadius = 5; _dot.translatesAutoresizingMaskIntoConstraints = NO;
+    UIStackView *texts = [[UIStackView alloc] initWithArrangedSubviews:@[_stateLabel, _detailLabel]]; texts.axis = UILayoutConstraintAxisVertical; texts.spacing = 2;
+    UIStackView *statusRow = [[UIStackView alloc] initWithArrangedSubviews:@[_stateIcon, texts, _dot]]; statusRow.spacing = 14; statusRow.alignment = UIStackViewAlignmentCenter; statusRow.translatesAutoresizingMaskIntoConstraints = NO;
+    [card.contentView addSubview:statusRow]; card.isAccessibilityElement = YES;
+    // the hero button and Respring
+    _hero = [JHeroButton new]; [_hero addTarget:self action:@selector(inject) forControlEvents:UIControlEventTouchUpInside];
+    UIButtonConfiguration *rc = [UIButtonConfiguration tintedButtonConfiguration]; rc.cornerStyle = UIButtonConfigurationCornerStyleCapsule; rc.buttonSize = UIButtonConfigurationSizeLarge;
+    rc.title = T(@"Respring"); rc.image = [UIImage systemImageNamed:@"arrow.triangle.2.circlepath" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:15 weight:UIImageSymbolWeightBold]]; rc.imagePadding = 8;
+    rc.baseForegroundColor = JTheme.accent; rc.baseBackgroundColor = JTheme.accent;
+    rc.titleTextAttributesTransformer = ^NSDictionary *(NSDictionary *incoming) { NSMutableDictionary *o = [incoming mutableCopy]; o[NSFontAttributeName] = [JTheme rounded:16 weight:UIFontWeightBold style:UIFontTextStyleCallout]; return o; };
+    _respringButton = [UIButton buttonWithConfiguration:rc primaryAction:nil]; [_respringButton addTarget:self action:@selector(respring) forControlEvents:UIControlEventTouchUpInside];
+    _top = [[UIStackView alloc] initWithArrangedSubviews:@[header, card, _hero, _respringButton]]; _top.axis = UILayoutConstraintAxisVertical; _top.spacing = 14; _top.translatesAutoresizingMaskIntoConstraints = NO;
+    [_top setCustomSpacing:18 afterView:card]; [_top setCustomSpacing:10 afterView:_hero]; [v addSubview:_top];
+    // the log in a dark card
+    _logCard = [UIView new]; _logCard.backgroundColor = JTheme.logBackground; [JTheme roundContinuous:_logCard radius:24]; [JTheme softShadow:_logCard]; _logCard.translatesAutoresizingMaskIntoConstraints = NO;
+    _logCard.overrideUserInterfaceStyle = UIUserInterfaceStyleDark; [v addSubview:_logCard];
+    UIImageView *term = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"terminal.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightBold]]]; term.tintColor = JTheme.lime;
+    UILabel *logTitle = [UILabel new]; logTitle.text = T(@"Log"); logTitle.font = [JTheme roundedFixed:15 weight:UIFontWeightBold]; logTitle.textColor = UIColor.whiteColor;
+    _logCount = [UILabel new]; _logCount.font = [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightMedium]; _logCount.textColor = [UIColor colorWithWhite:1 alpha:0.45];
+    UIView *gap = [UIView new]; [gap setContentHuggingPriority:UILayoutPriorityDefaultLow - 1 forAxis:UILayoutConstraintAxisHorizontal];
+    UIStackView *logHead = [[UIStackView alloc] initWithArrangedSubviews:@[term, logTitle, gap, _logCount]]; logHead.spacing = 8; logHead.alignment = UIStackViewAlignmentCenter; logHead.translatesAutoresizingMaskIntoConstraints = NO;
+    [_logCard addSubview:logHead];
+    _tv = [UITextView new]; _tv.translatesAutoresizingMaskIntoConstraints = NO; _tv.backgroundColor = UIColor.clearColor; _tv.textColor = [UIColor colorWithWhite:0.9 alpha:1];
+    _tv.font = [UIFont monospacedSystemFontOfSize:10.5 weight:UIFontWeightRegular]; _tv.indicatorStyle = UIScrollViewIndicatorStyleWhite; _tv.textContainerInset = UIEdgeInsetsMake(2, 10, 12, 10); _tv.alwaysBounceVertical = YES;
+    [_logCard addSubview:_tv];
+    [NSLayoutConstraint activateConstraints:@[
+        [_ambient.topAnchor constraintEqualToAnchor:v.topAnchor], [_ambient.leadingAnchor constraintEqualToAnchor:v.leadingAnchor], [_ambient.trailingAnchor constraintEqualToAnchor:v.trailingAnchor],
+        [_ambient.heightAnchor constraintEqualToAnchor:v.heightAnchor multiplier:0.5],
+        [_top.topAnchor constraintEqualToAnchor:safe.topAnchor constant:2], [_top.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:18], [_top.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-18],
+        [_stateIcon.widthAnchor constraintEqualToConstant:44], [_stateIcon.heightAnchor constraintEqualToConstant:44], [_dot.widthAnchor constraintEqualToConstant:10], [_dot.heightAnchor constraintEqualToConstant:10],
+        [statusRow.topAnchor constraintEqualToAnchor:card.contentView.topAnchor constant:14], [statusRow.bottomAnchor constraintEqualToAnchor:card.contentView.bottomAnchor constant:-14],
+        [statusRow.leadingAnchor constraintEqualToAnchor:card.contentView.leadingAnchor constant:16], [statusRow.trailingAnchor constraintEqualToAnchor:card.contentView.trailingAnchor constant:-18],
+        [_hero.heightAnchor constraintEqualToConstant:68], [_respringButton.heightAnchor constraintGreaterThanOrEqualToConstant:48],
+        [_logCard.topAnchor constraintEqualToAnchor:_top.bottomAnchor constant:18], [_logCard.leadingAnchor constraintEqualToAnchor:_top.leadingAnchor], [_logCard.trailingAnchor constraintEqualToAnchor:_top.trailingAnchor],
+        [_logCard.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-12],
+        [logHead.topAnchor constraintEqualToAnchor:_logCard.topAnchor constant:14], [logHead.leadingAnchor constraintEqualToAnchor:_logCard.leadingAnchor constant:16], [logHead.trailingAnchor constraintEqualToAnchor:_logCard.trailingAnchor constant:-16],
+        [_tv.topAnchor constraintEqualToAnchor:logHead.bottomAnchor constant:6], [_tv.leadingAnchor constraintEqualToAnchor:_logCard.leadingAnchor], [_tv.trailingAnchor constraintEqualToAnchor:_logCard.trailingAnchor],
+        [_tv.bottomAnchor constraintEqualToAnchor:_logCard.bottomAnchor constant:-4] ]];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(pulseDot) name:UIApplicationWillEnterForegroundNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(pulseDot) name:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil];
+    [self registerForTraitChanges:@[UITraitVerticalSizeClass.class] withAction:@selector(fitToHeight)];
+    [self fitToHeight]; _wasReady = g_rl_ready; [self updateStatus];
+}
+- (void)viewDidLayoutSubviews { [super viewDidLayoutSubviews]; [CATransaction begin]; [CATransaction setDisableActions:YES]; _fade.frame = _ambient.bounds; [CATransaction commit]; }
+- (void)fitToHeight {        // landscape on an iPhone: the log keeps its room, the header and the status card step aside
+    BOOL low = self.traitCollection.verticalSizeClass == UIUserInterfaceSizeClassCompact; _header.hidden = low; _status.hidden = low;
+}
+- (void)pulseDot {
+    [_dot.layer removeAnimationForKey:@"pulse"]; if (JTheme.reduceMotion) return;
+    CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:@"opacity"]; a.fromValue = @1; a.toValue = @0.25; a.duration = _busy ? 0.45 : 1.1; a.autoreverses = YES; a.repeatCount = HUGE_VALF; a.removedOnCompletion = NO;
+    [_dot.layer addAnimation:a forKey:@"pulse"];
+}
+- (void)updateStatus {       // the status card and the hero button follow what the log tab already knows
+    NSString *state, *symbol, *key; UIColor *color; BOOL ready = g_rl_ready && !_busy;
+    if (_busy) { key = @"busy"; state = T(@"Injecting…"); symbol = @"bolt.fill"; color = JTheme.orange; }
+    else if (g_rl_ready && !inj_target_alive()) { key = @"gone"; state = T(@"SpringBoard restarted"); symbol = @"exclamationmark.triangle.fill"; color = JTheme.pink; }
+    else if (g_rl_ready) { key = @"ready"; state = T(@"Tweaks running"); symbol = @"checkmark.seal.fill"; color = JTheme.success; }
+    else { key = @"idle"; state = T(@"Ready to inject"); symbol = @"sparkles"; color = JTheme.violet; }
+    if (ready && !_wasReady && self.viewIfLoaded.window && UIApplication.sharedApplication.applicationState == UIApplicationStateActive) [JTheme showSuccessIn:self.viewIfLoaded];
+    _wasReady = ready;
+    if ([key isEqualToString:_shownState]) return; _shownState = key;
+    _stateLabel.text = state; _stateIcon.image = [JTheme tileWithSymbol:symbol color:color side:44]; _dot.backgroundColor = color;
+    _status.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", state, _detailLabel.text];
+    _hero.busy = _busy; _hero.calm = g_rl_ready && !_busy;
+    if (_busy) { _hero.title = T(@"Injecting…"); _hero.subtitle = T(@"Keep jinsb open"); _hero.colors = JTheme.heroColors; }
+    else if (g_rl_ready) { _hero.title = T(@"Injected"); _hero.subtitle = T(@"The tweaks are running"); _hero.symbol = @"checkmark.circle.fill"; _hero.colors = @[JTheme.success, JTheme.cyan, JTheme.violet]; }
+    else { _hero.title = T(@"Inject"); _hero.subtitle = T(@"Start the tweaks"); _hero.symbol = @"bolt.fill"; _hero.colors = JTheme.heroColors; }
+    [self pulseDot];
+    if (!JTheme.reduceMotion && self.viewIfLoaded.window) { [UIView transitionWithView:_status duration:0.3 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowUserInteraction animations:nil completion:nil]; }
+}
 // (the respring can take the app down before the system has written a setting changed a moment ago)
 // Once tweaks run, SpringBoard is asked to end itself: the page in Respring.m does not get an iPad Pro with M1 to restart (#134).
 // It is still the way before an injection, and when SpringBoard has not ended within 5 s.
@@ -230,7 +362,7 @@ static void log_device(void) {
             [a addAction:[UIAlertAction actionWithTitle:T(@"Start again") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { NSString *wait = keep_restart(); if (wait) [self alert:T(@"Start again") text:wait action:nil]; }]]; }
         [a addAction:[UIAlertAction actionWithTitle:keep_is_on(kKeepRunning) ? T(@"Cancel") : T(@"OK") style:UIAlertActionStyleCancel handler:nil]]; [self presentViewController:a animated:YES completion:nil]; return;
     }
-    if (_busy) return; _busy = YES; set_pref(kUnsettled, YES); keep_injecting(!g_unasked); g_unasked = NO; UIApplication.sharedApplication.idleTimerDisabled = YES;      // (the display stays on while it injects)
+    if (_busy) return; _busy = YES; [self updateStatus]; set_pref(kUnsettled, YES); keep_injecting(!g_unasked); g_unasked = NO; UIApplication.sharedApplication.idleTimerDisabled = YES;      // (the display stays on while it injects)
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         kernel_run(inject_hook);
         { extern int g_inj_armed, inject_target_phase2(void); if (g_inj_armed) inject_target_phase2(); }       // target mode (an ordinary app), see Inject.m
@@ -273,7 +405,7 @@ static void log_device(void) {
                 if (i == 2 || i == 8) { rl_dump_views("STUIStatusBarStringView"); rl_screenshot([Docs() stringByAppendingPathComponent:[NSString stringWithFormat:@"shot%d.png", i]]); }
             }
         } else app_log("=== done ===");
-        dispatch_async(dispatch_get_main_queue(), ^{ self->_busy = NO; UIApplication.sharedApplication.idleTimerDisabled = g_rl_ready && !g_rl_keepalive;
+        dispatch_async(dispatch_get_main_queue(), ^{ self->_busy = NO; [self updateStatus]; UIApplication.sharedApplication.idleTimerDisabled = g_rl_ready && !g_rl_keepalive;
             void (^done)(void) = self->_done; self->_done = nil; if (done) done();
             if (!g_rl_ready) { settled(); return; }       // nothing is holding SpringBoard, so there is nothing to walk back into
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 60 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ if (inj_target_alive()) settled(); });       // past this, a relaunch is an ordinary one - unless SpringBoard did not live to see it

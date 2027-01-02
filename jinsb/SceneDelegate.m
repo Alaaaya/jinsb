@@ -5,6 +5,7 @@
 #import "Prefs.h"
 #import "Sources.h"
 #import "AppInject.h"
+#import "Theme.h"
 
 @interface SceneDelegate ()
 
@@ -18,20 +19,21 @@
     // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
     // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
     // two tabs: the log with the actions, and the tweaks with their settings (PrefsUI.m)
-    prefs_keep_copy();
+    prefs_keep_copy(); [JTheme applyAppearance];
     UINavigationController *log = [[UINavigationController alloc] initWithRootViewController:[MainViewController shared]];
-    log.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Log") image:[UIImage systemImageNamed:@"text.alignleft"] tag:0];
+    log.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Log") image:[UIImage systemImageNamed:@"bolt"] selectedImage:[UIImage systemImageNamed:@"bolt.fill"]]; log.tabBarItem.tag = 0;
     UINavigationController *tweaks = [[UINavigationController alloc] initWithRootViewController:[TweaksViewController new]];
-    tweaks.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Tweaks") image:[UIImage systemImageNamed:@"slider.horizontal.3"] tag:1];
+    tweaks.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Tweaks") image:[UIImage systemImageNamed:@"puzzlepiece.extension"] selectedImage:[UIImage systemImageNamed:@"puzzlepiece.extension.fill"]]; tweaks.tabBarItem.tag = 1;
     UINavigationController *sources = [[UINavigationController alloc] initWithRootViewController:[SourcesViewController new]];
-    sources.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Sources") image:[UIImage systemImageNamed:@"shippingbox"] tag:2];
+    sources.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Sources") image:[UIImage systemImageNamed:@"shippingbox"] selectedImage:[UIImage systemImageNamed:@"shippingbox.fill"]]; sources.tabBarItem.tag = 2;
     UINavigationController *apps = [[UINavigationController alloc] initWithRootViewController:[AppsViewController new]];
-    apps.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Apps") image:[UIImage systemImageNamed:@"app.badge.checkmark"] tag:3];
-    UITabBarController *tabs = [UITabBarController new]; tabs.viewControllers = @[log, tweaks, apps, sources];
+    apps.tabBarItem = [[UITabBarItem alloc] initWithTitle:T(@"Apps") image:[UIImage systemImageNamed:@"square.grid.2x2"] selectedImage:[UIImage systemImageNamed:@"square.grid.2x2.fill"]]; apps.tabBarItem.tag = 3;
+    for (UINavigationController *nav in @[tweaks, sources, apps]) nav.navigationBar.prefersLargeTitles = YES;       // large titles, in SF Rounded (Theme.m)
+    UITabBarController *tabs = [UITabBarController new]; tabs.viewControllers = @[log, tweaks, apps, sources]; tabs.tabBar.tintColor = JTheme.accent;
     if ([NSProcessInfo.processInfo.arguments containsObject:@"tab=apps"]) tabs.selectedIndex = 2;
     if ([NSProcessInfo.processInfo.arguments containsObject:@"tab=tweaks"]) tabs.selectedIndex = 1;
     if ([NSProcessInfo.processInfo.arguments containsObject:@"tab=sources"]) tabs.selectedIndex = 3;
-    self.window.rootViewController = tabs;
+    self.window.tintColor = JTheme.accent; self.window.rootViewController = tabs;
     [log.viewControllers.firstObject loadViewIfNeeded];      // the log's controller reads the launch arguments, whichever tab is in front
     [sources.viewControllers.firstObject loadViewIfNeeded];  // it looks for updates and puts their number on its tab
 }

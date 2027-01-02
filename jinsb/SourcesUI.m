@@ -2,19 +2,22 @@
 #import "Sources.h"
 #import "Prefs.h"
 #import "Bridge.h"
+#import "Theme.h"
 
 static UIImage *rounded(UIImage *image, CGFloat side) {
     UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(side, side)];
     return [r imageWithActions:^(UIGraphicsImageRendererContext *x) {
         [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, side, side) cornerRadius:side * 0.225] addClip]; [image drawInRect:CGRectMake(0, 0, side, side)]; }];
 }
-static UIImage *placeholder(NSString *symbol, CGFloat side) {
-    UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(side, side)];
-    return [r imageWithActions:^(UIGraphicsImageRendererContext *x) {
-        [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, side, side) cornerRadius:side * 0.225] addClip];
-        [UIColor.tertiarySystemFillColor setFill]; UIRectFill(CGRectMake(0, 0, side, side));
-        UIImage *s = [[UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:side * 0.45 weight:UIImageSymbolWeightRegular]] imageWithTintColor:UIColor.secondaryLabelColor];
-        [s drawAtPoint:CGPointMake((side - s.size.width) / 2, (side - s.size.height) / 2)]; }];
+static UIImage *placeholder(NSString *symbol, CGFloat side, NSString *name) {       // until the real icon is there: a coloured tile (Theme.m)
+    return [JTheme tileWithSymbol:[symbol isEqualToString:@"shippingbox"] ? @"shippingbox.fill" : [JTheme symbolForTweak:name] color:[JTheme colorForName:name] side:side];
+}
+// The capsule button of a row: tinted with the accent for GET / UPDATE, grey otherwise; bold rounded title.
+static UIButtonConfiguration *pill_configuration(BOOL strong, BOOL filled) {
+    UIButtonConfiguration *conf = filled ? [UIButtonConfiguration filledButtonConfiguration] : strong ? [UIButtonConfiguration tintedButtonConfiguration] : [UIButtonConfiguration grayButtonConfiguration];
+    conf.cornerStyle = UIButtonConfigurationCornerStyleCapsule; if (strong && !filled) conf.baseForegroundColor = JTheme.accent; if (strong) conf.baseBackgroundColor = JTheme.accent;
+    conf.titleTextAttributesTransformer = ^NSDictionary *(NSDictionary *incoming) { NSMutableDictionary *o = [incoming mutableCopy]; o[NSFontAttributeName] = [JTheme rounded:14 weight:UIFontWeightHeavy style:UIFontTextStyleSubheadline]; return o; };
+    return conf;
 }
 
 // A font that follows the text size of the Settings app.
@@ -32,12 +35,12 @@ static UIFont *scaled(CGFloat size, UIFontWeight weight, UIFontTextStyle style) 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuse {
     if (!(self = [super initWithStyle:style reuseIdentifier:reuse])) return nil;
     _icon = [UIImageView new]; _icon.contentMode = UIViewContentModeScaleAspectFit;
-    _title = [UILabel new]; _title.font = scaled(17, UIFontWeightSemibold, UIFontTextStyleHeadline); _title.numberOfLines = 2;
-    _line1 = [UILabel new]; _line1.font = scaled(13, UIFontWeightRegular, UIFontTextStyleFootnote); _line1.textColor = UIColor.secondaryLabelColor;
+    _title = [UILabel new]; _title.font = [JTheme rounded:17 weight:UIFontWeightBold style:UIFontTextStyleHeadline]; _title.numberOfLines = 2;
+    _line1 = [UILabel new]; _line1.font = [JTheme rounded:13 weight:UIFontWeightMedium style:UIFontTextStyleFootnote]; _line1.textColor = UIColor.secondaryLabelColor;
     _line2 = [UILabel new]; _line2.font = scaled(13, UIFontWeightRegular, UIFontTextStyleFootnote); _title.adjustsFontForContentSizeCategory = _line1.adjustsFontForContentSizeCategory = YES; _line2.textColor = UIColor.secondaryLabelColor; _line2.numberOfLines = 2; _line2.adjustsFontForContentSizeCategory = YES;
-    UIButtonConfiguration *conf = [UIButtonConfiguration grayButtonConfiguration]; conf.cornerStyle = UIButtonConfigurationCornerStyleCapsule; conf.buttonSize = UIButtonConfigurationSizeSmall;
+    UIButtonConfiguration *conf = pill_configuration(NO, NO); conf.buttonSize = UIButtonConfigurationSizeSmall;
     _button = [UIButton buttonWithConfiguration:conf primaryAction:nil]; __weak SourceCell *me = self;
-    [_button addAction:[UIAction actionWithHandler:^(UIAction *a) { if (me.tapped) me.tapped(); }] forControlEvents:UIControlEventTouchUpInside];
+    [_button addAction:[UIAction actionWithHandler:^(UIAction *a) { if (me.tapped) { [JTheme tapHaptic]; me.tapped(); } }] forControlEvents:UIControlEventTouchUpInside];
     [_button setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     [_button setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     UIStackView *texts = [[UIStackView alloc] initWithArrangedSubviews:@[_title, _line1, _line2]]; texts.axis = UILayoutConstraintAxisVertical; texts.spacing = 2;
@@ -50,7 +53,8 @@ static UIFont *scaled(CGFloat size, UIFontWeight weight, UIFontTextStyle style) 
 }
 - (void)show:(NSDictionary *)item symbol:(NSString *)symbol {
     NSString *token = [NSString stringWithFormat:@"%@|%@|%@", item[@"url"] ?: item[@"source"], item[@"id"], item[@"version"]]; self.token = token;
-    self.icon.image = placeholder(symbol, 52); __weak SourceCell *me = self;
+    NSString *name = [item[@"name"] isKindOfClass:NSString.class] ? item[@"name"] : [item[@"id"] isKindOfClass:NSString.class] ? item[@"id"] : @"";
+    self.icon.image = placeholder(symbol, 52, name); __weak SourceCell *me = self;
     sources_icon(item, ^(UIImage *image) { if (image && [me.token isEqualToString:token]) me.icon.image = rounded(image, 52); });
 }
 @end
@@ -82,8 +86,8 @@ UIContextMenuConfiguration *source_menu(NSString *url, UIViewController *from, U
 static void show_package(SourceCell *cell, NSDictionary *p, UIViewController *from) {
     cell.title.text = p[@"name"]; cell.line1.text = [NSString stringWithFormat:@"%@ · %@", [p[@"author"] isKindOfClass:NSString.class] ? p[@"author"] : p[@"id"], p[@"version"]];
     cell.line2.text = [p[@"description"] isKindOfClass:NSString.class] ? p[@"description"] : nil;
-    NSString *action = package_action(p); UIButtonConfiguration *conf = [UIButtonConfiguration grayButtonConfiguration]; conf.cornerStyle = UIButtonConfigurationCornerStyleCapsule; conf.buttonSize = UIButtonConfigurationSizeSmall;
-    BOOL other = [action isEqualToString:@"OTHER DEVICE"];
+    NSString *action = package_action(p); BOOL other = [action isEqualToString:@"OTHER DEVICE"];
+    UIButtonConfiguration *conf = pill_configuration(!other && ![action isEqualToString:@"INSTALLED"], NO); conf.buttonSize = UIButtonConfigurationSizeSmall;
     conf.title = [action isEqualToString:@"INSTALLED"] ? @"✓" : other ? ([p[@"only"] isEqualToString:@"duo"] ? T(@"Duo only") : T(@"Not for Duo")) : T(action); cell.button.configuration = conf; cell.button.enabled = ![action isEqualToString:@"INSTALLED"] && !other; cell.button.accessibilityLabel = [action isEqualToString:@"INSTALLED"] ? T(@"Installed") : nil;
     __weak UIViewController *me = from; __weak SourceCell *wc = cell;
     cell.tapped = ^{ wc.button.enabled = NO; sources_install(p, ^(NSString *error) { if (error) show_error(me, T(@"Not installed"), error); }); };
@@ -131,9 +135,9 @@ static void show_package(SourceCell *cell, NSDictionary *p, UIViewController *fr
     NSDictionary *p = _package; __weak typeof(self) me = self;
     if (ip.section == 0) {
         SourceCell *cell = [[SourceCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil]; cell.selectionStyle = UITableViewCellSelectionStyleNone;
-        cell.title.text = p[@"name"]; cell.title.font = scaled(20, UIFontWeightBold, UIFontTextStyleTitle3); cell.line1.text = [p[@"author"] isKindOfClass:NSString.class] ? p[@"author"] : p[@"id"]; cell.line2.text = nil;
-        NSString *action = _busy ? @"…" : package_action(p); UIButtonConfiguration *conf = [action isEqualToString:@"INSTALLED"] || [action isEqualToString:@"OTHER DEVICE"] ? [UIButtonConfiguration grayButtonConfiguration] : [UIButtonConfiguration filledButtonConfiguration];
-        conf.cornerStyle = UIButtonConfigurationCornerStyleCapsule; conf.title = T(action); cell.button.configuration = conf; cell.button.enabled = !_busy && ![action isEqualToString:@"INSTALLED"] && ![action isEqualToString:@"OTHER DEVICE"];
+        cell.title.text = p[@"name"]; cell.title.font = [JTheme rounded:22 weight:UIFontWeightHeavy style:UIFontTextStyleTitle2]; cell.line1.text = [p[@"author"] isKindOfClass:NSString.class] ? p[@"author"] : p[@"id"]; cell.line2.text = nil;
+        NSString *action = _busy ? @"…" : package_action(p); BOOL strong = ![action isEqualToString:@"INSTALLED"] && ![action isEqualToString:@"OTHER DEVICE"];
+        UIButtonConfiguration *conf = pill_configuration(strong, strong); conf.showsActivityIndicator = _busy; conf.title = T(action); cell.button.configuration = conf; cell.button.enabled = !_busy && ![action isEqualToString:@"INSTALLED"] && ![action isEqualToString:@"OTHER DEVICE"];
         cell.tapped = ^{ [me install]; };
         [cell show:p symbol:@"puzzlepiece.extension"]; return cell;
     }
@@ -157,6 +161,7 @@ static void show_package(SourceCell *cell, NSDictionary *p, UIViewController *fr
     if (prefs_schema(identifier).count && ip.row == 0) { TweakPrefsViewController *page = [[TweakPrefsViewController alloc] initWithTweak:identifier]; page.title = _package[@"name"]; [self.navigationController pushViewController:page animated:YES]; }
     else sources_uninstall(identifier);
 }
+- (void)tableView:(UITableView *)tv willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)ip { [JTheme animateAppearanceOfCell:cell at:ip inTable:tv]; }
 - (void)install {
     if (_busy) return; _busy = YES; [self.tableView reloadData]; __weak typeof(self) me = self;
     sources_install(_package, ^(NSString *error) { typeof(self) s = me; if (!s) return; s->_busy = NO; [s.tableView reloadData]; if (error) show_error(s, T(@"Not installed"), error); });
@@ -193,6 +198,7 @@ UISearchController *search_field(UIViewController *page, UIViewController *resul
     return cell;
 }
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip { [tv deselectRowAtIndexPath:ip animated:YES]; [self.page.navigationController pushViewController:[[PackageViewController alloc] initWithPackage:_found[ip.row]] animated:YES]; }
+- (void)tableView:(UITableView *)tv willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)ip { [JTheme animateAppearanceOfCell:cell at:ip inTable:tv]; }
 @end
 static UISearchController *search_sources(UIViewController *page, NSString *url) {
     FoundViewController *f = [[FoundViewController alloc] initWithStyle:UITableViewStyleInsetGrouped]; f.url = url; f.page = page; return search_field(page, f, f, url ? T(@"Search this source") : T(@"Search all sources"));
@@ -231,17 +237,18 @@ static UISearchController *search_sources(UIViewController *page, NSString *url)
     [tv deselectRowAtIndexPath:ip animated:YES];
     [self.navigationController pushViewController:[[PackageViewController alloc] initWithPackage:_bySection[_sections[ip.section]][ip.row]] animated:YES];
 }
+- (void)tableView:(UITableView *)tv willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)ip { [JTheme animateAppearanceOfCell:cell at:ip inTable:tv]; }
 @end
 
 // ---------------- the list of sources ----------------
 // Above the sources: the updates, when there are any.
-@implementation SourcesViewController { NSArray<NSDictionary *> *_sources, *_updates; NSArray<NSString *> *_waiting; BOOL _updating; }
+@implementation SourcesViewController { NSArray<NSDictionary *> *_sources, *_updates; NSArray<NSString *> *_waiting; BOOL _updating; UILabel *_bannerInfo; }
 - (instancetype)init { return [super initWithStyle:UITableViewStyleInsetGrouped]; }
 - (void)viewDidLoad {
     [super viewDidLoad]; self.title = T(@"Sources"); [self.tableView registerClass:SourceCell.class forCellReuseIdentifier:@"s"]; [self.tableView registerClass:SourceCell.class forCellReuseIdentifier:@"u"]; self.tableView.rowHeight = UITableViewAutomaticDimension; self.tableView.estimatedRowHeight = 76;
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd target:self action:@selector(add)];
     self.refreshControl = [UIRefreshControl new]; [self.refreshControl addTarget:self action:@selector(refresh) forControlEvents:UIControlEventValueChanged];
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(reload) name:SourcesChanged object:nil]; search_sources(self, nil); [self reload];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(reload) name:SourcesChanged object:nil]; search_sources(self, nil); [self buildBanner]; [self reload];
     sources_refresh(nil);
     // unattended runs: "source=<url>" adds a source, "install=<id>" installs that package from whichever source has it,
     // "show=packages" opens the built-in source, "show=source:<url>" another one, "show=package:<id>" one package, "forget=<url>" removes
@@ -260,8 +267,47 @@ static UISearchController *search_sources(UIViewController *page, NSString *url)
         if ([arg hasPrefix:@"show=package:"]) { NSDictionary *p = sources_available_package([arg substringFromIndex:13]); if (p) [self.navigationController pushViewController:[[PackageViewController alloc] initWithPackage:p] animated:NO]; }
     }
 }
+// A featured card at the top, as in a store: it opens the source built into the app.
+- (void)buildBanner {
+    UIView *wrap = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 178)]; wrap.preservesSuperviewLayoutMargins = YES;
+    UIView *shadow = [UIView new]; shadow.translatesAutoresizingMaskIntoConstraints = NO; [JTheme roundContinuous:shadow radius:26]; shadow.backgroundColor = JTheme.violet;
+    shadow.layer.shadowColor = JTheme.violet.CGColor; shadow.layer.shadowOpacity = 0.35; shadow.layer.shadowRadius = 16; shadow.layer.shadowOffset = CGSizeMake(0, 8); [wrap addSubview:shadow];
+    UIControl *card = [UIControl new]; card.translatesAutoresizingMaskIntoConstraints = NO; [JTheme roundContinuous:card radius:26]; card.clipsToBounds = YES; [wrap addSubview:card];
+    JGradientView *paint = [JGradientView new]; paint.colors = JTheme.bannerColors; paint.gradient.startPoint = CGPointMake(0, 0); paint.gradient.endPoint = CGPointMake(1, 1); paint.translatesAutoresizingMaskIntoConstraints = NO; [card addSubview:paint];
+    UIImageView *ghost = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"shippingbox.fill" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:118 weight:UIImageSymbolWeightBold]]];
+    ghost.tintColor = [UIColor colorWithWhite:1 alpha:0.22]; ghost.transform = CGAffineTransformMakeRotation(-0.2); ghost.translatesAutoresizingMaskIntoConstraints = NO; [card addSubview:ghost];
+    UILabel *kicker = [UILabel new]; kicker.attributedText = [[NSAttributedString alloc] initWithString:T(@"FEATURED") attributes:@{ NSKernAttributeName: @1.2 }];
+    kicker.font = [JTheme roundedFixed:12 weight:UIFontWeightHeavy]; kicker.textColor = [UIColor colorWithWhite:1 alpha:0.85];
+    UILabel *title = [UILabel new]; title.text = T(@"Discover tweaks"); title.font = [JTheme roundedFixed:27 weight:UIFontWeightHeavy]; title.textColor = UIColor.whiteColor; title.adjustsFontSizeToFitWidth = YES; title.minimumScaleFactor = 0.7;
+    _bannerInfo = [UILabel new]; _bannerInfo.font = [JTheme roundedFixed:14 weight:UIFontWeightSemibold]; _bannerInfo.textColor = [UIColor colorWithWhite:1 alpha:0.9];
+    UIButtonConfiguration *bc = [UIButtonConfiguration filledButtonConfiguration]; bc.cornerStyle = UIButtonConfigurationCornerStyleCapsule; bc.buttonSize = UIButtonConfigurationSizeSmall; bc.title = T(@"Browse");
+    bc.baseBackgroundColor = UIColor.whiteColor; bc.baseForegroundColor = JTheme.violet;
+    bc.titleTextAttributesTransformer = ^NSDictionary *(NSDictionary *incoming) { NSMutableDictionary *o = [incoming mutableCopy]; o[NSFontAttributeName] = [JTheme roundedFixed:14 weight:UIFontWeightHeavy]; return o; };
+    UIButton *browse = [UIButton buttonWithConfiguration:bc primaryAction:nil]; browse.userInteractionEnabled = NO;
+    UIStackView *texts = [[UIStackView alloc] initWithArrangedSubviews:@[kicker, title, _bannerInfo, browse]]; texts.axis = UILayoutConstraintAxisVertical; texts.alignment = UIStackViewAlignmentLeading; texts.spacing = 3;
+    [texts setCustomSpacing:12 afterView:_bannerInfo]; texts.translatesAutoresizingMaskIntoConstraints = NO; texts.userInteractionEnabled = NO; [card addSubview:texts];
+    UILayoutGuide *m = wrap.layoutMarginsGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [card.topAnchor constraintEqualToAnchor:wrap.topAnchor constant:8], [card.bottomAnchor constraintEqualToAnchor:wrap.bottomAnchor constant:-8],
+        [card.leadingAnchor constraintEqualToAnchor:m.leadingAnchor], [card.trailingAnchor constraintEqualToAnchor:m.trailingAnchor],
+        [shadow.topAnchor constraintEqualToAnchor:card.topAnchor constant:6], [shadow.bottomAnchor constraintEqualToAnchor:card.bottomAnchor], [shadow.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:10], [shadow.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-10],
+        [paint.topAnchor constraintEqualToAnchor:card.topAnchor], [paint.bottomAnchor constraintEqualToAnchor:card.bottomAnchor], [paint.leadingAnchor constraintEqualToAnchor:card.leadingAnchor], [paint.trailingAnchor constraintEqualToAnchor:card.trailingAnchor],
+        [ghost.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:14], [ghost.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:22],
+        [texts.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:20], [texts.centerYAnchor constraintEqualToAnchor:card.centerYAnchor], [texts.trailingAnchor constraintLessThanOrEqualToAnchor:card.trailingAnchor constant:-96] ]];
+    card.isAccessibilityElement = YES; card.accessibilityTraits = UIAccessibilityTraitButton; card.accessibilityLabel = T(@"Discover tweaks");
+    __weak typeof(self) me = self; __weak UIControl *wc = card;
+    void (^press)(BOOL) = ^(BOOL down) { if (JTheme.reduceMotion) { wc.alpha = down ? 0.85 : 1; return; }
+        [UIView animateWithDuration:down ? 0.18 : 0.5 delay:0 usingSpringWithDamping:down ? 1 : 0.55 initialSpringVelocity:0.6 options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState
+                         animations:^{ wc.transform = down ? CGAffineTransformMakeScale(0.97, 0.97) : CGAffineTransformIdentity; } completion:nil]; };
+    [card addAction:[UIAction actionWithHandler:^(UIAction *a) { press(YES); }] forControlEvents:UIControlEventTouchDown | UIControlEventTouchDragEnter];
+    [card addAction:[UIAction actionWithHandler:^(UIAction *a) { press(NO); }] forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel | UIControlEventTouchDragExit];
+    [card addAction:[UIAction actionWithHandler:^(UIAction *a) { [JTheme tapHaptic]; [me.navigationController pushViewController:[[PackagesViewController alloc] initWithURL:kDefaultSourceURL] animated:YES]; }] forControlEvents:UIControlEventTouchUpInside];
+    self.tableView.tableHeaderView = wrap;
+}
 - (void)reload {
     _sources = sources_all(); _updates = sources_updates(); _waiting = sources_waiting(); [self.tableView reloadData];
+    NSUInteger tweaks = 0; for (NSDictionary *s in _sources) tweaks += [s[@"packages"] isKindOfClass:NSArray.class] ? [s[@"packages"] count] : 0;
+    _bannerInfo.text = [NSString stringWithFormat:T(@"%lu sources · %lu tweaks"), (unsigned long)_sources.count, (unsigned long)tweaks];
     self.navigationController.tabBarItem.badgeValue = _updates.count ? @(_updates.count).stringValue : nil;
 }
 - (BOOL)isUpdates:(NSInteger)section { return section == 0 && (_updates.count || _waiting.count); }
@@ -305,6 +351,7 @@ static UISearchController *search_sources(UIViewController *page, NSString *url)
     return [self isUpdates:ip.section] ? nil : source_menu(_sources[ip.row][@"url"], self, [tv cellForRowAtIndexPath:ip]);
 }
 - (BOOL)tableView:(UITableView *)tv canEditRowAtIndexPath:(NSIndexPath *)ip { return ![self isUpdates:ip.section] && ![_sources[ip.row][@"url"] isEqualToString:kDefaultSourceURL]; }
+- (void)tableView:(UITableView *)tv willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)ip { [JTheme animateAppearanceOfCell:cell at:ip inTable:tv]; }
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)tv trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)ip {
     if ([self isUpdates:ip.section]) return nil;
     NSString *url = _sources[ip.row][@"url"]; if ([url isEqualToString:kDefaultSourceURL]) return nil;

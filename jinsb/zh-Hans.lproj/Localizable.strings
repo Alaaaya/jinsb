@@ -226,3 +226,19 @@
 "Nothing found." = "未找到结果。";
 "None of them is on" = "均未开启";
 "its repo.json has a mistake: %@" = "其 repo.json 有错误：%@";
+
+/* redesign (Theme.m, the Log tab, Sources, Apps) */
+"Ready to inject" = "准备注入";
+"Tweaks running" = "插件运行中";
+"SpringBoard restarted" = "SpringBoard 已重启";
+"Injected" = "已注入";
+"Start the tweaks" = "启动插件";
+"The tweaks are running" = "插件正在运行";
+"Keep jinsb open" = "请保持 jinsb 打开";
+"Version %@" = "版本 %@";
+"%lu lines" = "%lu 行";
+"Done" = "完成";
+"FEATURED" = "精选";
+"Discover tweaks" = "发现插件";
+"Browse" = "浏览";
+"%lu sources · %lu tweaks" = "%lu 个源 · %lu 个插件";

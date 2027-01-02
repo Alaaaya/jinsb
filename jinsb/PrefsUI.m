@@ -6,6 +6,7 @@
 #import "Script.h"
 #import "AppInject.h"
 #import "Resident.h"
+#import "Theme.h"
 
 // ---------------- one tweak's settings ----------------
 @interface TweakPrefsViewController () <UITextFieldDelegate>
@@ -40,6 +41,7 @@ static NSString *number_text(double v, double step) {       // as many decimals 
     NSDictionary *r = [self settings][ip.row]; NSString *key = r[@"key"]; PrefKind kind = [r[@"kind"] integerValue]; id value = prefs_get(_tweak, key);
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
     cell.selectionStyle = UITableViewCellSelectionStyleNone; cell.textLabel.text = T(r[@"title"]); cell.textLabel.numberOfLines = 0;
+    cell.textLabel.font = [JTheme rounded:17 weight:UIFontWeightMedium style:UIFontTextStyleBody]; cell.textLabel.adjustsFontForContentSizeCategory = YES;
     __weak typeof(self) me = self; NSString *tweak = _tweak;
     if (kind == PrefSwitch) {
         UISwitch *sw = [UISwitch new]; sw.on = [value boolValue];
@@ -50,8 +52,8 @@ static NSString *number_text(double v, double step) {       // as many decimals 
         double lo = [r[@"min"] doubleValue], hi = [r[@"max"] doubleValue], step = [r[@"step"] doubleValue] ?: 1;
         cell.textLabel.text = nil;
         UILabel *title = [UILabel new], *shown = [UILabel new]; UISlider *slider = [UISlider new];
-        title.text = T(r[@"title"]); title.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody]; title.numberOfLines = 0;
-        shown.text = number_text([value doubleValue], step); shown.textColor = UIColor.secondaryLabelColor; shown.font = [UIFont monospacedDigitSystemFontOfSize:17 weight:UIFontWeightRegular];
+        title.text = T(r[@"title"]); title.font = [JTheme rounded:17 weight:UIFontWeightMedium style:UIFontTextStyleBody]; title.adjustsFontForContentSizeCategory = YES; title.numberOfLines = 0;
+        shown.text = number_text([value doubleValue], step); shown.textColor = JTheme.accent; shown.font = [UIFont monospacedDigitSystemFontOfSize:17 weight:UIFontWeightSemibold];
         [shown setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
         slider.minimumValue = lo; slider.maximumValue = hi; slider.value = [value doubleValue];
         [slider addAction:[UIAction actionWithHandler:^(UIAction *a) { UISlider *s = a.sender; double v = round(s.value / step) * step; v = MIN(hi, MAX(lo, v));
@@ -83,6 +85,7 @@ static NSString *number_text(double v, double step) {       // as many decimals 
     return cell;
 }
 - (BOOL)textFieldShouldReturn:(UITextField *)field { [field resignFirstResponder]; return YES; }
+- (void)tableView:(UITableView *)tv willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)ip { [JTheme animateAppearanceOfCell:cell at:ip inTable:tv]; }
 @end
 
 // ---------------- the list of tweaks ----------------
@@ -90,13 +93,10 @@ static NSString *number_text(double v, double step) {       // as many decimals 
 // into the app and the ones installed from sources (Sources.m). A tweak of the second kind is known by its package
 // identifier; its row shows the package's name and icon.
 static NSString *const kShowOff = @"showTweaksThatAreOff";
-static UIImage *tweak_icon(UIImage *image) {        // 32 pt; nil: a placeholder, so that all names begin at the same place
-    CGRect r = CGRectMake(0, 0, 32, 32);
+static UIImage *tweak_icon(UIImage *image, NSString *name) {        // 36 pt; no image: a coloured tile with a symbol for that tweak (Theme.m)
+    CGRect r = CGRectMake(0, 0, 36, 36); if (!image) return [JTheme tileForName:name ?: @"" side:36];
     return [[[UIGraphicsImageRenderer alloc] initWithSize:r.size] imageWithActions:^(UIGraphicsImageRendererContext *x) {
-        [[UIBezierPath bezierPathWithRoundedRect:r cornerRadius:7] addClip]; if (image) { [image drawInRect:r]; return; }
-        [UIColor.tertiarySystemFillColor setFill]; UIRectFill(r);
-        UIImage *s = [[UIImage systemImageNamed:@"puzzlepiece.extension" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:15]] imageWithTintColor:UIColor.secondaryLabelColor];
-        [s drawAtPoint:CGPointMake((32 - s.size.width) / 2, (32 - s.size.height) / 2)]; }];
+        [[UIBezierPath bezierPathWithRoundedRect:r cornerRadius:36 * 0.27] addClip]; [image drawInRect:r]; }];
 }
 @interface TweaksViewController () <UISearchResultsUpdating>
 @end
@@ -164,15 +164,18 @@ static NSString *const kWereOn = @"tweaksWereOn";
     NSString *name = [self tweakAt:ip]; if (!name) {
         UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
         if (!ip.section) { cell.textLabel.text = !_query ? T(@"No tweak is on") : _off.count ? T(@"None of them is on") : T(@"Nothing found."); cell.textLabel.textColor = UIColor.secondaryLabelColor; cell.selectionStyle = UITableViewCellSelectionStyleNone; return cell; }
-        BOOL open = [self open]; cell.textLabel.text = T(@"Off"); cell.detailTextLabel.text = @(_off.count).stringValue; if (!_on.count || _query) { cell.selectionStyle = UITableViewCellSelectionStyleNone; return cell; }
+        BOOL open = [self open]; cell.textLabel.text = T(@"Off"); cell.detailTextLabel.text = @(_off.count).stringValue;
+        cell.imageView.image = [JTheme tileWithSymbol:@"moon.zzz.fill" color:UIColor.systemGrayColor side:36]; cell.textLabel.font = [JTheme rounded:17 weight:UIFontWeightSemibold style:UIFontTextStyleHeadline]; cell.textLabel.adjustsFontForContentSizeCategory = YES; if (!_on.count || _query) { cell.selectionStyle = UITableViewCellSelectionStyleNone; return cell; }
         UIImageView *arrow = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:open ? @"chevron.down" : @"chevron.right" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightSemibold]]];
         arrow.tintColor = UIColor.tertiaryLabelColor; cell.accessoryView = arrow; cell.accessibilityTraits |= UIAccessibilityTraitButton; cell.accessibilityValue = [NSString stringWithFormat:@"%lu, %@", (unsigned long)_off.count, open ? T(@"expanded") : T(@"collapsed")]; return cell; }
     NSDictionary *package = [self package:name]; BOOL settings = prefs_schema(name).count > 0;
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     cell.textLabel.text = package ? (package[@"name"] ?: name) : name;
-    cell.detailTextLabel.text = [NSString stringWithFormat:@"%@%@", package ? package[@"version"] ?: @"" : T(@"Built in"), settings ? [@" · " stringByAppendingString:T(@"Settings")] : @""]; cell.detailTextLabel.textColor = UIColor.secondaryLabelColor; cell.imageView.image = tweak_icon(nil);
+    cell.detailTextLabel.text = [NSString stringWithFormat:@"%@%@", package ? package[@"version"] ?: @"" : T(@"Built in"), settings ? [@" · " stringByAppendingString:T(@"Settings")] : @""]; cell.detailTextLabel.textColor = UIColor.secondaryLabelColor; cell.imageView.image = tweak_icon(nil, name);
+    cell.textLabel.font = [JTheme rounded:17 weight:UIFontWeightSemibold style:UIFontTextStyleHeadline]; cell.textLabel.adjustsFontForContentSizeCategory = YES;
+    cell.detailTextLabel.font = [JTheme rounded:13 weight:UIFontWeightMedium style:UIFontTextStyleFootnote]; cell.detailTextLabel.adjustsFontForContentSizeCategory = YES;
     cell.selectionStyle = settings ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
-    if (package) { __weak UITableViewCell *weak = cell; sources_icon(package, ^(UIImage *image) { if (image) weak.imageView.image = tweak_icon(image); }); }
+    if (package) { __weak UITableViewCell *weak = cell; sources_icon(package, ^(UIImage *image) { if (image) weak.imageView.image = tweak_icon(image, name); }); }
     UISwitch *sw = [UISwitch new]; sw.on = rl_tweak_on(name);
     __weak typeof(self) me = self;
     [sw addAction:[UIAction actionWithHandler:^(UIAction *a) { BOOL on = ((UISwitch *)a.sender).on; rl_tweak_set(name, on); [me showAllButton];
@@ -197,6 +200,7 @@ static NSString *const kWereOn = @"tweaksWereOn";
     return source_menu([self package:[self tweakAt:ip]][@"source"], self, [tv cellForRowAtIndexPath:ip]);
 }
 - (BOOL)tableView:(UITableView *)tv canEditRowAtIndexPath:(NSIndexPath *)ip { return [self package:[self tweakAt:ip]] != nil; }
+- (void)tableView:(UITableView *)tv willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)ip { [JTheme animateAppearanceOfCell:cell at:ip inTable:tv]; }
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)tv trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)ip {
     NSString *identifier = [self package:[self tweakAt:ip]][@"id"]; if (!identifier) return nil;
     return [UISwipeActionsConfiguration configurationWithActions:@[[UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:T(@"Remove") handler:^(UIContextualAction *a, UIView *v, void (^done)(BOOL)) { sources_uninstall(identifier); done(YES); }]]];
